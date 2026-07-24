@@ -1,148 +1,44 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>دكانك - الأداء المالي</title>
-    
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-    <!-- ملف الإعدادات المركزي - الملف الوحيد اللي يعدله المالك الجديد -->
-    <script src="firebase-config.js"></script>
-
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
-        body { background-color: #F4FBFB; padding: 20px; min-height: 100vh; }
-        
-        .header { 
-            position: relative; 
-            display: flex; 
-            align-items: center; 
-            justify-content: center; 
-            max-width: 500px; 
-            margin: 0 auto 25px auto; 
-            min-height: 50px; 
-        }
-        .back-btn { 
-            position: absolute; 
-            right: 0; 
-            top: 50%;
-            transform: translateY(-50%);
-            color: #1EA896; 
-            font-size: 20px; 
-            text-decoration: none; 
-            cursor: pointer; 
-            z-index: 9999; 
-            padding: 10px 15px; 
-            background: white;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-        }
-        .page-title { 
-            font-size: 20px; 
-            font-weight: bold; 
-            color: #333; 
-            text-align: center; 
-        }
-        
-        .dashboard-container { max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; gap: 15px; }
-        
-        .main-card-green { background: #1EA896; color: white; border-radius: 24px; padding: 25px 20px; box-shadow: 0 8px 20px rgba(30,168,150,0.15); position: relative; overflow: hidden; }
-        .card-label { font-size: 15px; font-weight: bold; opacity: 0.9; margin-bottom: 5px; display: block; }
-        .card-amount-large { font-size: 30px; font-weight: bold; text-align: center; margin: 10px 0; letter-spacing: 0.5px; }
-        
-        .cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-        .small-card { background: white; border-radius: 20px; padding: 20px 15px; border: 1px solid #E2DCDC; box-shadow: 0 4px 12px rgba(0,0,0,0.01); display: flex; flex-direction: column; justify-content: space-between; position: relative; }
-        .small-card.sales { border-right: 4px solid #1EA896; }
-        .small-card.expenses { border-right: 4px solid #FF4D4D; }
-        .small-label { font-size: 13px; font-weight: bold; color: #666; margin-bottom: 8px; }
-        .small-amount { font-size: 18px; font-weight: bold; color: #333; text-align: left; margin-top: 10px; }
-        
-        .wide-card { background: white; border-radius: 20px; padding: 20px; border: 1px solid #E2DCDC; box-shadow: 0 4px 12px rgba(0,0,0,0.01); border-right: 4px solid #1EA896; }
-        .wide-label { font-size: 14px; font-weight: bold; color: #333; margin-bottom: 12px; display: block; }
-        .top-items-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
-        .top-item-row { display: flex; justify-content: space-between; font-size: 14px; color: #444; padding: 8px 0; border-bottom: 1px dashed #EEE; }
-        .top-item-row:last-child { border-bottom: none; }
-        .item-badge { background: #E8F7F5; color: #1EA896; padding: 2px 10px; border-radius: 8px; font-weight: bold; font-size: 12px; }
-
-        .plan-badge { text-align: center; font-size: 12px; color: #888; margin-top: 10px; font-weight: bold; }
-        .limit-alert { background: #FFF3CD; color: #856404; font-size: 12px; padding: 10px; border-radius: 12px; text-align: center; font-weight: bold; border: 1px solid #FFEBAA; margin-bottom: 5px; display: none; line-height: 1.5; }
-    </style>
-</head>
-<body>
-
-    <div class="header">
-        <a href="javascript:void(0);" onclick="goBack()" class="back-btn">
-            <i class="fa-solid fa-arrow-right"></i>
-        </a>
-        <h1 class="page-title">دكانك المالي</h1>
-    </div>
-
-    <div class="dashboard-container">
-        
-        <div class="limit-alert" id="limitAlert">
-            ⚠️ الباقة الحالية تقرأ أحدث الطلبات فقط لتجربة الحسابات. قم بالترقية لفتح كامل السجل المالي والعمليات.
-        </div>
-
-        <div class="main-card-green">
-            <span class="card-label"><i class="fa-solid fa-chart-line"></i> صافي ربح الشهر الحالي:</span>
-            <div class="card-amount-large" id="netProfitView">0 د.ع</div>
-        </div>
-
-        <div class="cards-grid">
-            <div class="small-card sales">
-                <span class="small-label"><i class="fa-solid fa-arrow-trend-up" style="color: #1EA896;"></i> المبيعات:</span>
-                <div class="small-amount" id="salesView">0 د.ع</div>
-            </div>
-            <div class="small-card expenses">
-                <span class="small-label"><i class="fa-solid fa-arrow-trend-down" style="color: #FF4D4D;"></i> التكاليف والمصاريف:</span>
-                <div class="small-amount" id="expensesView">0 د.ع</div>
-            </div>
-        </div>
-
-        <div class="wide-card">
-            <span class="wide-label"><i class="fa-solid fa-crown" style="color: #FFD700;"></i> أكثر المنتجات مبيعاً:</span>
-            <div class="top-items-list" id="topItemsContainer">
-                <p style="color: #999; font-size: 13px; text-align: center; padding: 10px 0;">لا توجد بيانات مبيعات حالياً</p>
-            </div>
-        </div>
-
-        <div class="plan-badge" id="planIndicator">نوع الباقة الحالية: مجانية</div>
-    </div>
-
     <script>
         const db = firebase.firestore();
         const auth = firebase.auth();
 
-        let userEmail = localStorage.getItem('userEmail') || "";
+        // قراءة الايميل والباقة المحفوظة
+        let userEmail = localStorage.getItem('userEmail') || localStorage.getItem('user') || "";
         let userPlan = localStorage.getItem('userPlan') || 'free'; 
 
         window.onload = function() {
             updatePlanUI();
             
-            // إذا الإعدادات مو مربوطة بعد (وضع التجربة/العرض)، نعرض بيانات تجريبية بدل ما نطيح بخطأ
+            // 1. إذا كنا في وضع التجربة بدون سيرفر
             if (typeof DOKANAK_CONFIG_READY !== 'undefined' && !DOKANAK_CONFIG_READY) {
                 console.log("يعمل التطبيق حالياً في الوضع المحلي التجريبي.");
                 loadDemoData();
                 return;
             }
 
+            // 2. إذا كان الايميل مخزناً بالـ localStorage جرب تحميل البيانات فوراً بدون انتظار
+            if (userEmail) {
+                syncFinancialData();
+            } else {
+                // إذا لم يوجد ايميل مخزن، حمل بيانات الكاش أو العرض المؤقت
+                let cached = JSON.parse(localStorage.getItem('cached_orders')) || [];
+                if (cached.length > 0) {
+                    calculateMetrics(cached);
+                }
+            }
+
+            // 3. التحقق من حالة تسجيل الدخول عبر Firebase
             auth.onAuthStateChanged(user => {
                 if (user && user.email) {
                     userEmail = user.email.toLowerCase();
                     localStorage.setItem('userEmail', userEmail);
                     syncFinancialData();
                 } else {
-                    window.location.replace("index.html");
+                    // إذا لم يكن مسجلاً ولم نجد أي إيميل مخزن سابقاً فقط نرجعه للتسجيل
+                    if (!localStorage.getItem('userEmail') && !localStorage.getItem('user')) {
+                        console.log("المستخدم غير مسجل، توجيه لصفحة الدخول...");
+                        window.location.replace("index.html");
+                    }
                 }
             });
         };
@@ -153,6 +49,8 @@
 
         function updatePlanUI() {
             const indicator = document.getElementById('planIndicator');
+            if (!indicator) return;
+            
             if (userPlan === 'free') {
                 indicator.innerHTML = '<i class="fa-solid fa-star"></i> الباقة الحالية: المجانية (محدودة بـ 10 عمليات فقط)';
             } else if (userPlan === 'basic' || userPlan === 'pro_15') {
@@ -162,7 +60,6 @@
             }
         }
 
-        // بيانات تجريبية لتجربة الواجهة والشاشة بدون سيرفر
         function loadDemoData() {
             const cached = JSON.parse(localStorage.getItem('cached_orders')) || [
                 { id: '1', totalPrice: 25000, totalCost: 15000, items: [{ name: 'زبدة الفول السوداني', qty: 3 }] },
@@ -234,16 +131,21 @@
 
             let netProfit = totalSales - totalCost;
 
-            document.getElementById('salesView').innerText = totalSales.toLocaleString() + " د.ع";
-            document.getElementById('expensesView').innerText = totalCost.toLocaleString() + " د.ع";
-            
+            const salesEl = document.getElementById('salesView');
+            const expensesEl = document.getElementById('expensesView');
             const profitEl = document.getElementById('netProfitView');
-            if (netProfit < 0) {
-                profitEl.innerText = netProfit.toLocaleString() + " د.ع (خسارة)";
-                profitEl.style.color = "#FF4D4D";
-            } else {
-                profitEl.innerText = netProfit.toLocaleString() + " د.ع";
-                profitEl.style.color = "white";
+
+            if(salesEl) salesEl.innerText = totalSales.toLocaleString() + " د.ع";
+            if(expensesEl) expensesEl.innerText = totalCost.toLocaleString() + " د.ع";
+            
+            if (profitEl) {
+                if (netProfit < 0) {
+                    profitEl.innerText = netProfit.toLocaleString() + " د.ع (خسارة)";
+                    profitEl.style.color = "#FF4D4D";
+                } else {
+                    profitEl.innerText = netProfit.toLocaleString() + " د.ع";
+                    profitEl.style.color = "white";
+                }
             }
         }
 
@@ -272,5 +174,3 @@
             }
         }
     </script>
-</body>
-</html>
