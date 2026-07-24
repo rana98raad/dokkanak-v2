@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دكانك - إنشاء حساب جديد</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- مكتبات Firebase Compat (نفس طريقة باقي صفحات التطبيق بالضبط) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <!-- ملف الإعدادات المركزي الموحد -->
+    <script src="firebase-config.js"></script>
+
+    <style>
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; margin: 0; padding: 0; }
+        body { background-color: #F4FBFB; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        
+        .container { background: #ffffff; padding: 30px; border-radius: 24px; box-shadow: 0 8px 30px rgba(0,0,0,0.05); width: 100%; max-width: 450px; text-align: center; border: 1px solid #E2EAEA; }
+        
+        .logo-section { display: flex; flex-direction: column; align-items: center; margin-bottom: 20px; }
+        .logo-preview { width: 100px; height: 100px; border-radius: 50%; border: 3px dashed #1EA896; display: flex; justify-content: center; align-items: center; color: #1EA896; font-size: 32px; overflow: hidden; background-color: #E8F7F5; cursor: pointer; position: relative; margin-bottom: 8px; transition: 0.3s; }
+        .logo-preview img { width: 100%; height: 100%; object-fit: cover; display: none; border-radius: 50%; }
+        .logo-btn { color: #1EA896; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: underline; }
+
+        h2 { color: #2C3E50; margin-bottom: 20px; font-size: 22px; font-weight: 700; }
+        
+        .input-group { margin-bottom: 15px; text-align: right; position: relative; }
+        .input-group label { display: block; margin-bottom: 6px; color: #555; font-size: 13px; font-weight: 700; padding-right: 5px; }
+        .input-group input { width: 100%; padding: 12px 16px; border: 1px solid #D2EBE9; border-radius: 16px; font-size: 14px; outline: none; background-color: #FAFDFD; transition: 0.3s; }
+        .input-group input:focus { border-color: #1EA896; background-color: #fff; box-shadow: 0 0 0 3px rgba(30,168,150,0.1); }
+        .toggle-password { position: absolute; left: 16px; top: 38px; cursor: pointer; color: #1EA896; font-size: 18px; z-index: 5; padding: 3px; user-select: none; }
+
+        .btn-submit { width: 100%; padding: 14px; background-color: #1EA896; color: white; border: none; border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 12px rgba(30,168,150,0.25); margin-top: 10px; }
+        .btn-submit:hover { background-color: #168576; }
+        .btn-submit:disabled { background-color: #a8d5cf; cursor: not-allowed; }
+
+        .plans-section { display: none; text-align: center; }
+        .plans-grid { display: flex; flex-direction: column; gap: 15px; margin: 20px 0; }
+        .plan-card { border: 2px solid #E2EAEA; border-radius: 20px; padding: 18px; text-align: right; cursor: pointer; transition: 0.3s; position: relative; background: #FAFDFD; }
+        .plan-card:hover, .plan-card.active { border-color: #1EA896; background: #E8F7F5; }
+        .plan-badge { position: absolute; left: 15px; top: 15px; background: #1EA896; color: white; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; }
+        .plan-title { font-size: 16px; font-weight: 700; color: #2C3E50; }
+        .plan-price { font-size: 18px; font-weight: 700; color: #1EA896; margin: 5px 0; }
+        .plan-features { font-size: 12px; color: #666; list-style: none; padding: 0; }
+        .plan-features li { margin-bottom: 4px; }
+
+        .payment-box { display: none; background: #FFF9E6; border: 1px solid #FFB800; padding: 15px; border-radius: 16px; font-size: 13px; color: #8A6D3B; text-align: right; margin-bottom: 15px; }
+
+        .error-msg { width: 100%; background-color: #FDECEC; color: #C0392B; border: 1px solid #F5B7B1; border-radius: 10px; padding: 12px; font-size: 13px; text-align: center; margin-bottom: 14px; display: none; }
+        .config-warning { width: 100%; background-color: #FFF3CD; color: #856404; border: 1px solid #FFEBAA; border-radius: 10px; padding: 12px; font-size: 13px; text-align: center; margin-bottom: 14px; display: none; line-height: 1.6; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div id="configWarning" class="config-warning">
+        ⚠️ لم يتم ربط قاعدة البيانات بعد. الرجاء تعديل ملف <b>firebase-config.js</b> بمفاتيح مشروعك الخاص.
+    </div>
+    <div id="errorMsg" class="error-msg"></div>
+    
+    <form id="signupForm">
+        <h2>إنشاء حساب تجاري جديد</h2>
+        
+        <div class="logo-section">
+            <div class="logo-preview" onclick="triggerFileInput()">
+                <i class="fa-solid fa-store" id="placeholderIcon"></i>
+                <img id="logoImg" src="" alt="لوجو المتجر">
+            </div>
+            <label class="logo-btn" onclick="triggerFileInput()">إضافة صورة أو لوجو المتجر</label>
+            <input type="file" id="logoInput" accept="image/*" class="hidden" onchange="previewLogo(event)">
+        </div>
+
+        <div class="input-group">
+            <label>اسم المتجر / المحل</label>
+            <input type="text" id="storeName" required placeholder="مثال: متجر الأمل للألبسة">
+        </div>
+
+        <div class="input-group">
+            <label>اسم التاجر</label>
+            <input type="text" id="merchantName" required placeholder="مثال: أحمد محمد">
+        </div>
+
+        <div class="input-group">
+            <label>البريد الإلكتروني</label>
+            <input type="email" id="signupEmail" required placeholder="example@mail.com">
+        </div>
+
+        <div class="input-group">
+            <label>كلمة السر</label>
+            <input type="password" id="signupPassword" required placeholder="••••••••">
+            <i class="fa-solid fa-eye-slash toggle-password" id="iconSignupPassword" onclick="togglePass('signupPassword', 'iconSignupPassword')"></i>
+        </div>
+
+        <div class="input-group">
+            <label>تأكيد كلمة السر</label>
+            <input type="password" id="confirmPassword" required placeholder="••••••••">
+            <i class="fa-solid fa-eye-slash toggle-password" id="iconConfirmPassword" onclick="togglePass('confirmPassword', 'iconConfirmPassword')"></i>
+        </div>
+
+        <button type="submit" class="btn-submit">المتابعة لاختيار الخطة <i class="fa-solid fa-arrow-left"></i></button>
+    </form>
+
+    <div id="plansSection" class="plans-section">
+        <h2>اختر خطة العمل المناسبة</h2>
+        <p style="font-size: 13px; color: #666;">يمكنك تغيير الخطة وترقيتها في أي وقت من إعدادات المتجر.</p>
+
+        <div class="plans-grid">
+            <div class="plan-card active" id="planFreeCard" onclick="selectPlan('free')">
+                <span class="plan-badge">تجريبية</span>
+                <div class="plan-title">الخطة المجانية</div>
+                <div class="plan-price">0 د.ع / مجاناً</div>
+                <ul class="plan-features">
+                    <li><i class="fa-solid fa-check" style="color:#1EA896;"></i> إضافة حتى 20 منتج بالمخزن</li>
+                    <li><i class="fa-solid fa-check" style="color:#1EA896;"></i> حاسبة الإنتاج والمبيعات الأساسية</li>
+                </ul>
+            </div>
+
+            <div class="plan-card" id="planProCard" onclick="selectPlan('pro')">
+                <span class="plan-badge" style="background:#FFB800;">الاحترافية</span>
+                <div class="plan-title">خطة التاجر المحترف</div>
+                <div class="plan-price">15,000 د.ع / شهرياً</div>
+                <ul class="plan-features">
+                    <li><i class="fa-solid fa-check" style="color:#1EA896;"></i> إضافة منتجات ولا محدودة بالمخزن</li>
+                    <li><i class="fa-solid fa-check" style="color:#1EA896;"></i> الحسابات الذكية والتقارير المتقدمة</li>
+                </ul>
+            </div>
+        </div>
+
+        <div id="paymentBox" class="payment-box">
+            <b><i class="fa-solid fa-credit-card"></i> طريقة الدفع:</b><br>
+            يرجى تحويل مبلغ الاشتراك عبر (زين كاش / زين المحفظة) إلى الرقم: <b>07700000000</b> وسيتفعل الأداء الكامل فور مراجعة الإدارة.<br>
+            <small>* سيتم إدخالك مؤقتاً بالخطة المجانية لحين الموافقة وتفعيل خطتك الاحترافية.</small>
+        </div>
+
+        <button class="btn-submit" id="btnCompleteRegistration" onclick="completeRegistration()">تأكيد الحساب والانتقال للتطبيق 🚀</button>
+    </div>
+
+</div>
+
+<script>
+    function triggerFileInput() {
+        document.getElementById('logoInput').click();
+    }
+
+    function previewLogo(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                window.uploadedLogoBase64 = e.target.result;
+                const img = document.getElementById('logoImg');
+                img.src = window.uploadedLogoBase64;
+                img.style.display = 'block';
+                document.getElementById('placeholderIcon').style.display = 'none';
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    function togglePass(inputId, iconId) {
+        const input = document.getElementById(inputId);
+        const icon = document.getElementById(iconId);
+        
+        if (input.type === "password") {
+            input.type = "text";
+            icon.className = "fa-solid fa-eye toggle-password";
+        } else {
+            input.type = "password";
+            icon.className = "fa-solid fa-eye-slash toggle-password";
+        }
+    }
+
+    function showError(message) {
+        const box = document.getElementById('errorMsg');
+        box.innerText = message;
+        box.style.display = 'block';
+    }
+
+    function hideError() {
+        document.getElementById('errorMsg').style.display = 'none';
+    }
+</script>
+
+<script>
+    // ============================================================
+    // منطق فايربيس موحّد بنفس طريقة باقي صفحات التطبيق (Compat SDK)
+    // مجموعة "users" بالإيميل - نفس المكان بالضبط اللي تقرأ منه
+    // main.html, settings.html, plans.html, orders.html...
+    // ============================================================
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    let selectedPlan = 'free';
+
+    window.addEventListener('DOMContentLoaded', function () {
+        if (typeof DOKANAK_CONFIG_READY !== 'undefined' && !DOKANAK_CONFIG_READY) {
+            document.getElementById('configWarning').style.display = 'block';
+        }
+    });
+
+    document.getElementById('signupForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        hideError();
+        const pass = document.getElementById('signupPassword').value;
+        const confirmPass = document.getElementById('confirmPassword').value;
+
+        if (pass !== confirmPass) {
+            showError("كلمتا السر غير متطابقتين!");
+            return;
+        }
+
+        if (typeof DOKANAK_CONFIG_READY !== 'undefined' && !DOKANAK_CONFIG_READY) {
+            showError("لم يتم ربط قاعدة البيانات بعد. راجع ملف firebase-config.js");
+            return;
+        }
+
+        document.getElementById('signupForm').classList.add('hidden');
+        document.getElementById('plansSection').style.display = 'block';
+    });
+
+    window.selectPlan = function(plan) {
+        selectedPlan = plan;
+        if(plan === 'free') {
+            document.getElementById('planFreeCard').classList.add('active');
+            document.getElementById('planProCard').classList.remove('active');
+            document.getElementById('paymentBox').style.display = 'none';
+        } else {
+            document.getElementById('planProCard').classList.add('active');
+            document.getElementById('planFreeCard').classList.remove('active');
+            document.getElementById('paymentBox').style.display = 'block';
+        }
+    };
+
+    // إكمال إنشاء الحساب: نفس أسماء الحقول ونفس مكان التخزين المستخدم بكل صفحات التطبيق
+    window.completeRegistration = async function() {
+        hideError();
+
+        const email = document.getElementById('signupEmail').value.trim().toLowerCase();
+        const pass = document.getElementById('signupPassword').value;
+        const storeName = document.getElementById('storeName').value.trim();
+        const merchantName = document.getElementById('merchantName').value.trim();
+
+        if (!email || !pass || !storeName || !merchantName) {
+            showError("يرجى تعبئة كل الحقول المطلوبة.");
+            return;
+        }
+
+        const btn = document.getElementById('btnCompleteRegistration');
+        btn.disabled = true;
+        btn.innerText = "جاري إنشاء الحساب...";
+
+        try {
+            // 1. إنشاء الحساب بخدمة Authentication
+            await auth.createUserWithEmailAndPassword(email, pass);
+
+            // 2. حفظ بيانات التاجر والخطة بنفس مجموعة "users" وبنفس أسماء الحقول
+            //    المستخدمة بباقي التطبيق (storeName, storeLogo, plan, paymentStatus)
+            await db.collection("users").doc(email).set({
+                storeName: storeName,
+                merchantName: merchantName,
+                email: email,
+                storeLogo: window.uploadedLogoBase64 || '',
+                plan: selectedPlan,
+                paymentStatus: selectedPlan === 'free' ? 'active' : 'unpaid',
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+
+            localStorage.setItem('userEmail', email);
+            localStorage.setItem('isLoggedIn', 'true');
+            localStorage.setItem('userPlan', selectedPlan);
+            if (window.uploadedLogoBase64) localStorage.setItem('storeLogo', window.uploadedLogoBase64);
+            localStorage.setItem('storeName', storeName);
+
+            if(selectedPlan === 'pro') {
+                alert("تم تسجيل حسابك بنجاح! تم نقلك مؤقتاً بالخطة المجانية لحين مراجعة وتأكيد الاشتراك المدفوع من إدارة دكانك.");
+            } else {
+                alert("أهلاً بك في دكانك! تم إنشاء حسابك المجاني بنجاح.");
+            }
+
+            window.location.href = 'main.html';
+
+        } catch (error) {
+            btn.disabled = false;
+            btn.innerText = "تأكيد الحساب والانتقال للتطبيق 🚀";
+
+            let msg = "حدث خطأ أثناء إكمال التسجيل: " + error.message;
+            if (error.code === 'auth/email-already-in-use') {
+                msg = "هذا البريد الإلكتروني مسجل مسبقاً، جربي تسجيل الدخول مباشرة.";
+            } else if (error.code === 'auth/weak-password') {
+                msg = "كلمة السر ضعيفة جداً، يجب أن تكون 6 أحرف على الأقل.";
+            } else if (error.code === 'permission-denied') {
+                msg = "تم إنشاء الحساب لكن تعذر حفظ بيانات المتجر (تحققي من قواعد أمان Firestore).";
+            }
+            showError(msg);
+        }
+    };
+</script>
+
+</body>
+</html>

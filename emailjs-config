@@ -1,0 +1,30 @@
+/* ============================================================
+   إعدادات EmailJS - دكانك (Dokanak)
+   ============================================================
+   هذا الملف مسؤول عن إرسال رمز التحقق (OTP) لاستعادة كلمة
+   السر عبر البريد الإلكتروني. المالك الجديد يحتاج يعدل القيم
+   الثلاثة بالأسفل بس.
+
+   خطوات الربط (5 دقائق):
+   1) روح إلى https://www.emailjs.com وسوي حساب مجاني
+   2) من Email Services أضف خدمة بريدك (Gmail مثلاً) وانسخ
+      Service ID
+   3) من Email Templates أنشئ قالب جديد فيه متغيرين:
+      {{to_email}} و {{otp_code}} وانسخ Template ID
+   4) من Account → General انسخ Public Key
+   5) الصق القيم الثلاثة مكان القيم الموجودة بالأسفل
+   ============================================================ */
+
+const EMAILJS_PUBLIC_KEY = "ضع_PUBLIC_KEY_هنا";
+const EMAILJS_SERVICE_ID = "ضع_SERVICE_ID_هنا";
+const EMAILJS_TEMPLATE_ID = "ضع_TEMPLATE_ID_هنا";
+
+const EMAILJS_CONFIG_READY = EMAILJS_PUBLIC_KEY && !EMAILJS_PUBLIC_KEY.includes("ضع_");
+
+if (typeof emailjs !== 'undefined') {
+    emailjs.init(EMAILJS_PUBLIC_KEY);
+}
+
+if (!EMAILJS_CONFIG_READY) {
+    console.warn("⚠️ لم يتم ربط EmailJS بعد. الرجاء تعديل ملف emailjs-config.js بمفاتيح حسابك الخاص.");
+}

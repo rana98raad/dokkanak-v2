@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>الطلبات - دكانك</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <!-- ملف الإعدادات المركزي -->
+    <script src="firebase-config.js"></script>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+        body { background-color: #f1f9fb; margin: 0; padding: 15px; padding-bottom: 100px; min-height: 100vh; }
+
+        .header { display: flex; align-items: center; justify-content: space-between; padding: 15px; background: white; border-radius: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); max-width: 500px; margin: 0 auto 10px auto; }
+        .back-btn { background: #fff; border: 1px solid #eee; color: #1EA896; font-size: 18px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; text-decoration: none; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .app-title { color: #1EA896; font-weight: bold; font-size: 18px; }
+
+        .config-warning { max-width: 500px; margin: 0 auto 10px auto; background-color: #FFF3CD; color: #856404; border: 1px solid #FFEBAA; border-radius: 12px; padding: 12px; font-size: 13px; text-align: center; font-weight: bold; line-height: 1.6; display: none; }
+
+        .plan-info { background: #e0f2f1; padding: 10px 15px; border-radius: 15px; margin: 10px auto; font-size: 12px; color: #004d40; display: flex; justify-content: space-between; font-weight: bold; max-width: 500px; }
+
+        .search-box { width: 100%; max-width: 500px; display: block; margin: 10px auto; padding: 14px 20px; border-radius: 25px; border: 1.5px solid #eee; background: white; outline: none; transition: 0.3s; }
+        .search-box:focus { border-color: #1EA896; box-shadow: 0 0 8px rgba(30,168,150,0.1); }
+
+        #ordersList { max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; gap: 15px; }
+        .order-card { background: white; border: 1px solid #e0e0e0; border-radius: 20px; padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); position: relative; }
+        .card-header { display: flex; justify-content: space-between; border-bottom: 1px solid #f5f5f5; padding-bottom: 10px; margin-bottom: 10px; font-size: 13px; font-weight: bold; color: #555; }
+
+        .customer-details { font-size: 13px; color: #666; margin-bottom: 10px; line-height: 1.6; background: #f9f9f9; padding: 10px; border-radius: 10px; }
+
+        .items-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        .t-head { color: #1EA896; font-weight: bold; font-size: 11px; text-align: center; border-bottom: 1.5px solid #e0f2f1; padding-bottom: 5px; }
+        .t-row td { padding: 8px 0; text-align: center; border-bottom: 1px dashed #eee; font-size: 13px; color: #333; }
+
+        .card-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid #eee; font-weight: bold; font-size: 14px; color: #333; }
+
+        .card-actions { display: flex; gap: 8px; margin-top: 15px; }
+        .btn-action { flex: 1; padding: 9px; border-radius: 10px; border: none; cursor: pointer; font-size: 11px; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 4px; transition: 0.2s; }
+        .btn-print { background: #e0f2f1; color: #1EA896; }
+        .btn-print:hover { background: #b2dfdb; }
+        .btn-edit { background: #fff3e0; color: #e65100; }
+        .btn-edit:hover { background: #ffe0b2; }
+        .btn-del { background: #ffebee; color: #c62828; }
+        .btn-del:hover { background: #ffcdd2; }
+
+        .fab-add { position: fixed; bottom: 30px; left: 30px; background: #1EA896; color: white; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; border: none; cursor: pointer; box-shadow: 0 5px 15px rgba(30,168,150,0.3); z-index: 1000; transition: 0.3s; }
+        .fab-add:hover { transform: scale(1.05); }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; justify-content: center; align-items: center; backdrop-filter: blur(4px); }
+        .modal-content { background: white; padding: 25px; border-radius: 25px; width: 92%; max-width: 450px; max-height: 85vh; overflow-y: auto; text-align: right; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .modal-content h3 { text-align: center; color: #1EA896; margin-bottom: 15px; font-weight: bold; }
+
+        input, select { width: 100%; padding: 12px 15px; margin: 8px 0; border: 1.5px solid #eee; border-radius: 12px; font-size: 14px; box-sizing: border-box; outline: none; transition: 0.3s; }
+        input:focus, select:focus { border-color: #1EA896; }
+
+        .item-row-form { display: grid; grid-template-columns: 2fr 1fr 35px; gap: 8px; align-items: center; margin-bottom: 10px; background: #f9f9f9; padding: 10px; border-radius: 12px; }
+        .btn-remove-row { background: #ffebee; color: #c62828; border: none; border-radius: 8px; height: 40px; cursor: pointer; font-size: 14px; }
+
+        .btn-save { width: 100%; padding: 14px; background: #1EA896; color: white; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 16px; margin-top: 15px; transition: 0.3s; }
+        .btn-save:hover { opacity: 0.9; }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; padding: 0; }
+            #ordersList { max-width: 100%; }
+            .order-card { border: 1px solid #333; box-shadow: none; margin: 0; padding: 10px; page-break-inside: avoid; width: 100%; max-width: 100%; position: absolute; top: 0; left: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header no-print">
+        <a href="javascript:void(0);" onclick="goBack()" class="back-btn"><i class="fa-solid fa-arrow-right"></i></a>
+        <span class="app-title">سجل الطلبات السحابي</span>
+        <button onclick="fetchOrdersAndInventory()" style="background:none; border:none; font-size:18px; color: #1EA896; cursor: pointer;"><i class="fa-solid fa-rotate"></i></button>
+    </div>
+
+    <div id="configWarning" class="config-warning no-print">
+        ⚠️ لم يتم ربط قاعدة البيانات بعد. الرجاء تعديل ملف <b>firebase-config.js</b> بمفاتيح مشروعك الخاص.
+    </div>
+
+    <div class="plan-info no-print" id="planDisplay">
+        <span>الباقة: جاري التحميل...</span>
+        <span>الطلبات: 0</span>
+    </div>
+
+    <input type="text" id="searchInput" class="search-box no-print" placeholder="ابحث عن اسم زبون أو رقم هاتف..." oninput="renderFilteredOrders()">
+
+    <div id="ordersList">
+        <p style="text-align:center; color:#999; padding:40px; font-size:14px;">جاري تحميل سجل الطلبات... ⏳</p>
+    </div>
+
+    <button class="fab-add no-print" onclick="openModal()"><i class="fa-solid fa-plus"></i></button>
+
+    <div id="orderModal" class="modal no-print">
+        <div class="modal-content">
+            <h3 id="modalTitle"><i class="fa-solid fa-cart-plus"></i> تسجيل طلب جديد</h3>
+            <input type="hidden" id="editingOrderId" value="">
+            <input type="text" id="cName" placeholder="اسم الزبون (ثنائي أو ثلاثي)">
+            <input type="text" id="cAddr" placeholder="العنوان بالتفصيل">
+            <input type="tel" id="cPhone" placeholder="رقم الهاتف">
+
+            <div style="font-weight: bold; font-size: 13px; color: #1EA896; margin-top: 10px; margin-bottom: 5px;">تفاصيل المواد:</div>
+            <div id="itemsBox"></div>
+
+            <button onclick="addRow()" style="width:100%; padding:10px; background:#e0f2f1; border:none; border-radius:12px; color:#00695c; margin:10px 0; font-weight:bold; cursor: pointer;">
+                <i class="fa-solid fa-plus-circle"></i> إضافة منتج للطلب
+            </button>
+
+            <button class="btn-save" id="btnSaveOrder" onclick="saveOrder()"><i class="fa-solid fa-check"></i> حفظ وإضافة الطلب</button>
+            <button class="btn-save" style="background:#eee; color:#666;" onclick="closeModal()">إلغاء</button>
+        </div>
+    </div>
+
+    <script>
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        let userEmail = localStorage.getItem('userEmail') || "";
+        let userPlan = localStorage.getItem('userPlan') || 'free';
+        let allOrders = [];
+        let globalInventory = [];
+
+        window.onload = function () {
+            if (typeof DOKANAK_CONFIG_READY !== 'undefined' && !DOKANAK_CONFIG_READY) {
+                document.getElementById('configWarning').style.display = 'block';
+            }
+
+            auth.onAuthStateChanged(user => {
+                if (user && user.email) {
+                    userEmail = user.email.toLowerCase();
+                    localStorage.setItem('userEmail', userEmail);
+                    fetchOrdersAndInventory();
+                } else {
+                    window.location.replace("index.html");
+                }
+            });
+        };
+
+        function goBack() {
+            window.location.replace("main.html");
+        }
+
+        function fetchOrdersAndInventory() {
+            if (!userEmail) return;
+
+            db.collection("users").doc(userEmail).collection("inventory").get()
+            .then(invSnapshot => {
+                globalInventory = [];
+                invSnapshot.forEach(doc => {
+                    globalInventory.push({ id: doc.id, ...doc.data() });
+                });
+
+                return db.collection("users").doc(userEmail).collection("orders").orderBy("createdAt", "desc").get();
+            })
+            .then(snapshot => {
+                allOrders = [];
+                snapshot.forEach(doc => {
+                    allOrders.push({ id: doc.id, ...doc.data() });
+                });
+                localStorage.setItem('cached_orders', JSON.stringify(allOrders));
+                renderPlanInfo();
+                renderFilteredOrders();
+            })
+            .catch(err => {
+                console.error("خطأ أثناء جلب البيانات: ", err);
+                allOrders = JSON.parse(localStorage.getItem('cached_orders')) || [];
+                renderPlanInfo();
+                renderFilteredOrders();
+            });
+        }
+
+        function renderPlanInfo() {
+            const planDisplay = document.getElementById('planDisplay');
+            let planText = 'المجانية';
+            if (userPlan === 'basic' || userPlan === 'pro_15') planText = 'الأساسية';
+            if (userPlan === 'premium' || userPlan === 'pro_30') planText = 'الاحترافية 👑';
+
+            planDisplay.innerHTML = `
+                <span>الباقة الحالية: ${planText}</span>
+                <span>إجمالي الطلبات المسجلة: ${allOrders.length}</span>
+            `;
+        }
+
+        function renderFilteredOrders() {
+            const list = document.getElementById('ordersList');
+            const search = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            const filtered = allOrders.filter(o => {
+                const customerName = (o.customerName || "").toLowerCase();
+                const customerPhone = (o.customerPhone || "").toLowerCase();
+                return customerName.includes(search) || customerPhone.includes(search);
+            });
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<p style="text-align:center; color:#999; padding:50px; font-size:13px;">لا توجد طلبات مطابقة للبحث.</p>`;
+                return;
+            }
+
+            let html = "";
+            filtered.forEach(order => {
+                let tableRows = "";
+                const items = order.items || [];
+                items.forEach(item => {
+                    tableRows += `
+                        <tr class="t-row">
+                            <td>${item.name}</td>
+                            <td>${item.qty}</td>
+                            <td>${parseFloat(item.price).toLocaleString()} د.ع</td>
+                        </tr>
+                    `;
+                });
+
+                html += `
+                    <div class="order-card" id="order-${order.id}">
+                        <div class="card-header">
+                            <span>رقم الطلب سحابياً: #${order.id.substring(0, 5)}</span>
+                            <span>التاريخ: ${order.date || 'غير محدد'}</span>
+                        </div>
+                        <div class="customer-details">
+                            <div><strong>الزبون:</strong> ${order.customerName || 'مجهول'}</div>
+                            <div><strong>الهاتف:</strong> ${order.customerPhone || 'لا يوجد'}</div>
+                            <div><strong>العنوان:</strong> ${order.customerAddress || 'لا يوجد'}</div>
+                        </div>
+                        <table class="items-table">
+                            <thead>
+                                <tr class="t-head">
+                                    <th>المنتج</th>
+                                    <th>الكمية</th>
+                                    <th>السعر المفرد</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${tableRows}
+                            </tbody>
+                        </table>
+                        <div class="card-footer">
+                            <span>المبلغ الكلي:</span>
+                            <span style="color: #1EA896;">${parseFloat(order.totalPrice || 0).toLocaleString()} د.ع</span>
+                        </div>
+                        <div class="card-actions no-print">
+                            <button class="btn-action btn-print" onclick="printOrder('${order.id}')"><i class="fa-solid fa-print"></i> طباعة الوصل</button>
+                            <button class="btn-action btn-edit" onclick="editOrder('${order.id}')"><i class="fa-solid fa-pen"></i> تعديل</button>
+                            <button class="btn-action btn-del" onclick="deleteOrder('${order.id}')"><i class="fa-solid fa-trash-can"></i> حذف</button>
+                        </div>
+                    </div>
+                `;
+            });
+            list.innerHTML = html;
+        }
+
+        function openModal() {
+            const isEditing = !!document.getElementById('editingOrderId').value;
+            if (!isEditing) {
+                if (userPlan === 'free' && allOrders.length >= 10) {
+                    return alert("⚠️ لقد وصلتِ للحد الأقصى للباقة المجانية (10 طلبات). يرجى ترقية حسابك لفتح عمليات تسجيل غير محدودة!");
+                }
+                if ((userPlan === 'basic' || userPlan === 'pro_15') && allOrders.length >= 100) {
+                    return alert("⚠️ لقد وصلتِ للحد الأقصى للباقة الأساسية (100 طلب). يرجى ترقية حسابك لفتح عمليات تسجيل غير محدودة!");
+                }
+                
+                document.getElementById('modalTitle').innerHTML = `<i class="fa-solid fa-cart-plus"></i> تسجيل طلب جديد`;
+                document.getElementById('itemsBox').innerHTML = "";
+                document.getElementById('cName').value = "";
+                document.getElementById('cAddr').value = "";
+                document.getElementById('cPhone').value = "";
+                addRow();
+            }
+            document.getElementById('orderModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('editingOrderId').value = "";
+            document.getElementById('orderModal').style.display = 'none';
+        }
+
+        function addRow(selectedItemId = "", qtyValue = 1) {
+            const box = document.getElementById('itemsBox');
+            const rowId = 'row-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+
+            let selectOptions = `<option value="">-- اختر المنتج من مخزنك --</option>`;
+            globalInventory.forEach(item => {
+                const isSelected = item.id === selectedItemId ? 'selected' : '';
+                selectOptions += `<option value="${item.id}" data-price="${item.price}" data-wholesale="${item.wholesale || 0}" ${isSelected}>${item.name} (متوفر: ${item.rem || 0})</option>`;
+            });
+
+            const rowHtml = `
+                <div class="item-row-form" id="${rowId}">
+                    <select class="item-select" onchange="updateItemPrice('${rowId}')">
+                        ${selectOptions}
+                    </select>
+                    <input type="number" class="item-qty" placeholder="الكمية" value="${qtyValue}" min="1" oninput="validateQty('${rowId}')">
+                    <button type="button" class="btn-remove-row" onclick="removeRow('${rowId}')"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            `;
+            box.insertAdjacentHTML('beforeend', rowHtml);
+        }
+
+        function removeRow(rowId) {
+            const row = document.getElementById(rowId);
+            if (row) row.remove();
+        }
+
+        function updateItemPrice(rowId) {
+            const row = document.getElementById(rowId);
+            const select = row.querySelector('.item-select');
+            const selectedOpt = select.options[select.selectedIndex];
+            if (selectedOpt.value) {
+                console.log("تم اختيار مادة بسعر مفرد: " + selectedOpt.getAttribute('data-price'));
+            }
+        }
+
+        function validateQty(rowId) {
+            const row = document.getElementById(rowId);
+            const select = row.querySelector('.item-select');
+            const qtyInput = row.querySelector('.item-qty');
+            const selectedOpt = select.options[select.selectedIndex];
+
+            if (!selectedOpt.value) return;
+
+            const invItem = globalInventory.find(i => i.id === selectedOpt.value);
+            if (invItem) {
+                const rem = parseFloat(invItem.rem || 0);
+                if (parseFloat(qtyInput.value) > rem) {
+                    alert(`⚠️ عذراً! الكمية المطلوبة أكبر من المتوفر بالمخزن لمنتج (${invItem.name}). المتوفر حالياً: ${rem} فقط.`);
+                    qtyInput.value = rem;
+                }
+            }
+        }
+
+        // فتح نسيج التعديل مع تعبئة البيانات السابقة
+        function editOrder(orderId) {
+            const order = allOrders.find(o => o.id === orderId);
+            if (!order) return;
+
+            document.getElementById('editingOrderId').value = orderId;
+            document.getElementById('modalTitle').innerHTML = `<i class="fa-solid fa-pen"></i> تعديل الطلب #${orderId.substring(0, 5)}`;
+            document.getElementById('cName').value = order.customerName || "";
+            document.getElementById('cAddr').value = order.customerAddress || "";
+            document.getElementById('cPhone').value = order.customerPhone || "";
+
+            const box = document.getElementById('itemsBox');
+            box.innerHTML = "";
+
+            if (order.items && order.items.length > 0) {
+                order.items.forEach(item => {
+                    addRow(item.id, item.qty);
+                });
+            } else {
+                addRow();
+            }
+
+            openModal();
+        }
+
+        // حفظ أو تعديل الطلب ومزامنة وإنقاص/إعادة المخزن تلقائياً
+        async function saveOrder() {
+            const editingId = document.getElementById('editingOrderId').value;
+            const name = document.getElementById('cName').value.trim();
+            const addr = document.getElementById('cAddr').value.trim();
+            const phone = document.getElementById('cPhone').value.trim();
+
+            if (!name) return alert("يرجى إدخال اسم الزبون.");
+
+            const rows = document.querySelectorAll('.item-row-form');
+            let orderItems = [];
+            let totalPrice = 0;
+            let totalCost = 0;
+            let sellQtyByItemId = {};
+
+            for (let row of rows) {
+                const select = row.querySelector('.item-select');
+                const qtyInput = row.querySelector('.item-qty');
+
+                if (!select.value) continue;
+
+                const selectedOpt = select.options[select.selectedIndex];
+                const itemId = select.value;
+                const itemName = selectedOpt.text.split(' (متوفر:')[0];
+                const qty = parseFloat(qtyInput.value) || 1;
+                const price = parseFloat(selectedOpt.getAttribute('data-price')) || 0;
+                const wholesale = parseFloat(selectedOpt.getAttribute('data-wholesale')) || 0;
+
+                orderItems.push({
+                    id: itemId,
+                    name: itemName,
+                    qty: qty,
+                    price: price
+                });
+
+                totalPrice += (price * qty);
+                totalCost += (wholesale * qty);
+
+                sellQtyByItemId[itemId] = (sellQtyByItemId[itemId] || 0) + qty;
+            }
+
+            if (orderItems.length === 0) return alert("يرجى اختيار مادة واحدة على الأقل للطلب.");
+
+            const btnSave = document.getElementById('btnSaveOrder');
+            btnSave.disabled = true;
+            btnSave.innerText = "جاري الحفظ والتعديل...";
+
+            try {
+                const batch = db.batch();
+
+                // خطوة موحدة لحساب "الرصيد النهائي" لكل مادة تأثرت (سواء بالإرجاع أو بالخصم)
+                // هذا يضمن أن أي مادة كانت بالطلب القديم وحُذفت بالكامل بالتعديل، يرجع رصيدها فعلياً بقاعدة البيانات
+                let finalRemByItemId = {};
+
+                // 1. في حالة التعديل: نُرجع كميات الطلب القديم بالكامل أول (حتى لو حُذفت المادة من الطلب الجديد)
+                if (editingId) {
+                    const oldOrder = allOrders.find(o => o.id === editingId);
+                    if (oldOrder && oldOrder.items) {
+                        oldOrder.items.forEach(oldItem => {
+                            if (oldItem.id) {
+                                const currentInv = globalInventory.find(i => i.id === oldItem.id);
+                                if (currentInv) {
+                                    const baseRem = finalRemByItemId.hasOwnProperty(oldItem.id)
+                                        ? finalRemByItemId[oldItem.id]
+                                        : parseFloat(currentInv.rem || 0);
+                                    finalRemByItemId[oldItem.id] = baseRem + parseFloat(oldItem.qty || 0);
+                                }
+                            }
+                        });
+                    }
+                }
+
+                // 2. نخصم كميات الطلب الجديد فوق الرصيد المُرجع (أو الرصيد الحالي إذا مادة جديدة)
+                Object.keys(sellQtyByItemId).forEach(itemId => {
+                    const currentInv = globalInventory.find(i => i.id === itemId);
+                    if (currentInv) {
+                        const baseRem = finalRemByItemId.hasOwnProperty(itemId)
+                            ? finalRemByItemId[itemId]
+                            : parseFloat(currentInv.rem || 0);
+                        finalRemByItemId[itemId] = Math.max(0, baseRem - sellQtyByItemId[itemId]);
+                    }
+                });
+
+                // 3. تطبيق كل التحديثات النهائية دفعة واحدة بالمخزن (يشمل المواد المحذوفة بالكامل من الطلب المعدّل)
+                Object.keys(finalRemByItemId).forEach(itemId => {
+                    const itemRef = db.collection("users").doc(userEmail).collection("inventory").doc(itemId);
+                    batch.update(itemRef, { rem: finalRemByItemId[itemId] });
+                });
+
+                const today = new Date();
+                const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+                const orderData = {
+                    customerName: name,
+                    customerAddress: addr,
+                    customerPhone: phone,
+                    items: orderItems,
+                    totalPrice: totalPrice,
+                    totalCost: totalCost,
+                    date: todayStr,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                };
+
+                if (editingId) {
+                    const orderRef = db.collection("users").doc(userEmail).collection("orders").doc(editingId);
+                    batch.update(orderRef, orderData);
+                } else {
+                    const newOrderRef = db.collection("users").doc(userEmail).collection("orders").doc();
+                    batch.set(newOrderRef, orderData);
+                }
+
+                await batch.commit();
+
+                alert(editingId ? "🎉 تم تعديل الطلب وتحديث المخزن بنجاح!" : "🎉 تم تسجيل الطلب بنجاح وتحديث جرد المخزن تلقائياً!");
+                closeModal();
+                fetchOrdersAndInventory();
+            } catch (err) {
+                console.error("خطأ أثناء حفظ المعاملة: ", err);
+                alert("حدث خطأ في الشبكة السحابية أثناء الحفظ، يرجى المحاولة مجدداً.");
+            } finally {
+                btnSave.disabled = false;
+                btnSave.innerText = "حفظ وإضافة الطلب";
+            }
+        }
+
+        // دالة حذف الطلب + إرجاع كميات المواد تلقائياً للمخزن
+        async function deleteOrder(orderId) {
+            if (!confirm("هل أنتِ متأكدة من حذف هذا الطلب نهائياً؟ (سيتم إرجاع كافة مواد هذا الطلب إلى المخزن تلقائياً)")) return;
+            
+            try {
+                const orderToDelete = allOrders.find(o => o.id === orderId);
+                const batch = db.batch();
+
+                if (orderToDelete && orderToDelete.items && orderToDelete.items.length > 0) {
+                    orderToDelete.items.forEach(item => {
+                        if (item.id) {
+                            const itemRef = db.collection("users").doc(userEmail).collection("inventory").doc(item.id);
+                            const currentInv = globalInventory.find(i => i.id === item.id);
+                            if (currentInv) {
+                                const currentRem = parseFloat(currentInv.rem || 0);
+                                const restoredRem = currentRem + parseFloat(item.qty || 0);
+                                batch.update(itemRef, { rem: restoredRem });
+                            }
+                        }
+                    });
+                }
+
+                const orderRef = db.collection("users").doc(userEmail).collection("orders").doc(orderId);
+                batch.delete(orderRef);
+
+                await batch.commit();
+
+                alert("🎉 تم حذف الطلب بنجاح وإرجاع كميات المواد للمخزن تلقائياً!");
+                fetchOrdersAndInventory();
+            } catch (err) {
+                console.error("خطأ أثناء الحذف: ", err);
+                alert("فشل حذف الطلب، تأكدي من اتصالك بالإنترنت.");
+            }
+        }
+
+        // دالة طباعة الوصل المخصصة
+        function printOrder(orderId) {
+            const card = document.getElementById(`order-${orderId}`);
+            if (!card) return;
+
+            const printContent = card.outerHTML;
+            document.body.innerHTML = printContent;
+            window.print();
+            window.location.reload();
+        }
+    </script>
+</body>
+</html>

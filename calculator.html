@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>دكانك - نظام الإنتاج والحسابات الذكي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+        body { background-color: #F4FBFB; padding: 15px; min-height: 100vh; color: #333; }
+        
+        .header { position: relative; display: flex; align-items: center; justify-content: center; max-width: 600px; margin: 0 auto 15px auto; min-height: 50px; }
+        .back-btn { position: absolute; right: 0; top: 50%; transform: translateY(-50%); color: #1EA896; font-size: 22px; text-decoration: none; cursor: pointer; z-index: 9999; padding: 12px; background: white; border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,0.08); display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; }
+        .page-title { font-size: 18px; font-weight: 700; color: #1EA896; text-align: center; }
+        
+        .tabs-container { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 600px; margin: 0 auto 15px auto; background: #E2EAEA; padding: 4px; border-radius: 12px; }
+        .tab-button { background: none; border: none; padding: 10px; font-size: 14px; font-weight: 700; color: #666; cursor: pointer; border-radius: 10px; transition: 0.3s; }
+        .tab-button.active { background: white; color: #1EA896; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+
+        .main-container { max-width: 600px; margin: 0 auto; }
+        .tab-content { display: none; flex-direction: column; gap: 15px; }
+        .tab-content.active { display: flex; }
+        
+        .shop-card, .calc-card { background: white; border-radius: 16px; padding: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); border: 1px solid #E2DCDC; display: flex; flex-direction: column; gap: 10px; }
+        .shop-input { width: 100%; padding: 12px; border: 1px solid #E2DCDC; border-radius: 10px; outline: none; font-size: 14px; font-weight: 600; text-align: right; background: #FAFAFA; transition: 0.3s; }
+        .shop-input:focus { border-color: #1EA896; background: white; }
+        
+        .badge-status { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; background: #E8F7F5; color: #1EA896; font-size: 12px; font-weight: 700; border-radius: 10px; display: none; width: fit-content; }
+
+        .section-title { font-size: 14px; font-weight: 700; color: #555; margin-bottom: 5px; }
+        .items-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+        .item-row { display: grid; grid-template-columns: 2fr 1.2fr 1fr 1.2fr auto; gap: 5px; align-items: center; background: #FAFDFD; padding: 8px; border-radius: 10px; border: 1px dashed #D2EBE9; }
+        .row-input, .row-select { width: 100%; padding: 8px; border: 1px solid #E2DCDC; border-radius: 8px; font-size: 13px; text-align: center; outline: none; background: white; -webkit-appearance: none; }
+        .row-input:focus, .row-select:focus { border-color: #1EA896; }
+        .row-input.name-input { text-align: right; }
+        .delete-btn { color: #FF5A5A; background: none; border: none; font-size: 16px; cursor: pointer; padding: 5px; }
+
+        .btn-add { background: #E8F7F5; color: #1EA896; border: 1px dashed #1EA896; width: 100%; padding: 10px; border-radius: 10px; font-weight: bold; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+        .totals-inputs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 5px; }
+
+        .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .btn-primary { background: #1EA896; color: white; border: none; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 4px 10px rgba(30,168,150,0.2); }
+        .btn-secondary { background: #FFB800; color: white; border: none; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 4px 10px rgba(255,184,0,0.2); }
+
+        .results-box { background: #2B3A42; color: white; border-radius: 16px; padding: 15px; display: none; }
+        .res-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; color: #B0C4DE; }
+        .res-row.highlight { font-size: 18px; font-weight: 700; color: #FFF; border-top: 1px solid #455A64; padding-top: 8px; margin-bottom: 0; }
+        .profit-val { color: #00E676; font-weight: bold; }
+        .loss-val { color: #FF5252; font-weight: bold; }
+
+        .cards-grid { display: flex; flex-direction: column; gap: 12px; }
+        .project-card { background: white; border-radius: 16px; padding: 15px; border: 1px solid #E2DCDC; box-shadow: 0 4px 12px rgba(0,0,0,0.02); position: relative; }
+        .project-card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #F0F0F0; padding-bottom: 8px; margin-bottom: 10px; }
+        .project-title { font-size: 15px; font-weight: 700; color: #333; }
+        .project-shop { font-size: 11px; color: #1EA896; background: #E8F7F5; padding: 2px 8px; border-radius: 6px; font-weight: bold; }
+        
+        .project-details { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 13px; color: #666; margin-bottom: 12px; }
+        .project-profit-badge { grid-column: span 2; background: #F4FBFB; padding: 8px; border-radius: 8px; text-align: center; font-weight: 700; font-size: 14px; border: 1px dashed #E2DCDC; }
+
+        .card-actions { display: flex; gap: 6px; }
+        .card-btn-edit { flex: 2; background: #E8F7F5; color: #1EA896; border: 1px solid #1EA896; padding: 8px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .card-btn-copy { flex: 2; background: #FFF9E6; color: #FFB800; border: 1px solid #FFB800; padding: 8px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .card-btn-delete { flex: 1; background: #FFF0F0; color: #FF5A5A; border: 1px solid #FF5A5A; padding: 8px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="main.html" onclick="window.location.href='main.html'; return false;" class="back-btn">
+            <i class="fa-solid fa-arrow-right"></i>
+        </a>
+        <h1 class="page-title">حاسبة الإنتاج واللوازم الذكية</h1>
+    </div>
+
+    <div class="tabs-container">
+        <button id="tabCalc" class="tab-button active" onclick="switchTab('calc')"><i class="fa-solid fa-calculator"></i> الحاسبة الذكية</button>
+        <button id="tabSaved" class="tab-button" onclick="switchTab('saved')"><i class="fa-solid fa-box-archive"></i> البطاقات المحفوظة (<span id="savedCount">0</span>)</button>
+    </div>
+
+    <div class="main-container">
+        
+        <div id="contentCalc" class="tab-content active">
+            <div class="shop-card">
+                <input type="text" id="shopNameInput" class="shop-input" placeholder="اكتبي اسم متجرچ هنا (مثال: خياطة الفراشة، زبدة نونا)" oninput="detectShopType()">
+                <input type="text" id="calcProjectName" class="shop-input" placeholder="اسم الحسبة أو الطبخة (مثال: فستان العيد، علبة فستق ربع كيلو)">
+                <div id="shopBadge" class="badge-status"></div>
+            </div>
+
+            <div class="calc-card">
+                <div class="section-title">المكونات واللوازم المستخدمة بالطبخة/القطعة:</div>
+                
+                <div id="itemsList" class="items-list"></div>
+
+                <button class="btn-add" onclick="addNewRow()">
+                    <i class="fa-solid fa-plus"></i> إضافة مادة / مكون جديد
+                </button>
+
+                <div class="totals-inputs-grid">
+                    <input type="number" id="calcFinalPrice" class="shop-input" placeholder="سعر بيع المنتج النهائي (د.ع)">
+                    <input type="number" id="calcExtra" class="shop-input" placeholder="مصاريف إضافية (تغليف، توصيل)">
+                </div>
+
+                <div class="actions-grid">
+                    <button class="btn-primary" onclick="processCalculation()"><i class="fa-solid fa-calculator"></i> احسب النتائج</button>
+                    <button class="btn-secondary" onclick="saveCurrentProject()"><i class="fa-solid fa-floppy-disk"></i> حفظ الحسبة كبطاقة</button>
+                </div>
+            </div>
+
+            <div class="results-box" id="resultsBox">
+                <div class="res-row"><span>إجمالي تكلفة الإنتاج الحقيقية:</span><span id="resTotalCost">0 د.ع</span></div>
+                <div class="res-row"><span>سعر بيع المنتج المحدد:</span><span id="resTotalSales">0 د.ع</span></div>
+                <div class="res-row highlight"><span>صافي الربح المتوقع للقطعة:</span><span id="resNetProfit">0 د.ع</span></div>
+            </div>
+        </div>
+
+        <div id="contentSaved" class="tab-content">
+            <div id="cardsGrid" class="cards-grid"></div>
+        </div>
+
+    </div>
+
+    <script>
+        let userEmail = localStorage.getItem('userEmail') || "merchant_session@dukank.com";
+        let currentMode = "default";
+        let editingProjectId = null; 
+
+        window.onload = function() {
+            let savedShop = localStorage.getItem('calc_shop_name_' + userEmail);
+            if(savedShop) {
+                document.getElementById('shopNameInput').value = savedShop;
+                detectShopType();
+            }
+            addNewRow();
+            renderSavedCards();
+        };
+
+        // التنقل بين الواجهات المنفصلة بسلاسة
+        function switchTab(target) {
+            document.getElementById('tabCalc').classList.remove('active');
+            document.getElementById('tabSaved').classList.remove('active');
+            document.getElementById('contentCalc').classList.remove('active');
+            document.getElementById('contentCalc').style.display = "none";
+            document.getElementById('contentSaved').classList.remove('active');
+            document.getElementById('contentSaved').style.display = "none";
+
+            if(target === 'calc') {
+                document.getElementById('tabCalc').classList.add('active');
+                document.getElementById('contentCalc').classList.add('active');
+                document.getElementById('contentCalc').style.display = "flex";
+            } else {
+                document.getElementById('tabSaved').classList.add('active');
+                document.getElementById('contentSaved').classList.add('active');
+                document.getElementById('contentSaved').style.display = "flex";
+                renderSavedCards();
+            }
+        }
+
+        // معايرة ذكية للوحدات حسب نوع المتجر لمنع حيرة التاجر
+        function detectShopType() {
+            const name = document.getElementById('shopNameInput').value.trim().toLowerCase();
+            const badge = document.getElementById('shopBadge');
+            
+            localStorage.setItem('calc_shop_name_' + userEmail, name);
+
+            if(!name) {
+                badge.style.display = "none";
+                return;
+            }
+
+            badge.style.display = "inline-flex";
+            if(name.includes("خياط") || name.includes("قماش") || name.includes("أقمشة") || name.includes("فراش") || name.includes("خياطة")) {
+                if(currentMode !== "textile") {
+                    currentMode = "textile";
+                    badge.innerHTML = '<i class="fa-solid fa-scissors"></i> نمط الأقمشة والخياطة';
+                    refreshAllRowsUnits();
+                }
+            } else if(name.includes("طبخ") || name.includes("أكل") || name.includes("حلويات") || name.includes("زبدة") || name.includes("مطبخ")) {
+                if(currentMode !== "food") {
+                    currentMode = "food";
+                    badge.innerHTML = '<i class="fa-solid fa-utensils"></i> نمط المأكولات والطبخ الذكي';
+                    refreshAllRowsUnits();
+                }
+            } else {
+                if(currentMode !== "default") {
+                    currentMode = "default";
+                    badge.innerHTML = '<i class="fa-solid fa-store"></i> النمط التجاري العام';
+                    refreshAllRowsUnits();
+                }
+            }
+        }
+
+        function refreshAllRowsUnits() {
+            document.querySelectorAll('.item-row').forEach(row => {
+                const select = row.querySelector('.unit-select');
+                const prevVal = select.value;
+                buildUnitOptions(select);
+                if([...select.options].some(o => o.value === prevVal)) select.value = prevVal;
+            });
+        }
+
+        function buildUnitOptions(selectEl) {
+            selectEl.innerHTML = "";
+            if(currentMode === "food") {
+                selectEl.innerHTML = `<option value="غرام">غرام</option><option value="كغم">كغم</option><option value="لتر">لتر</option><option value="قطعة">قطعة</option>`;
+            } else if(currentMode === "textile") {
+                selectEl.innerHTML = `<option value="متر">متر</option><option value="سم">سم</option><option value="قطعة">قطعة</option>`;
+            } else {
+                selectEl.innerHTML = `<option value="قطعة">قطعة</option><option value="متر">متر</option><option value="كغم">كغم</option>`;
+            }
+        }
+
+        function addNewRow(name="", unit="", qty="", cost="") {
+            const container = document.getElementById('itemsList');
+            const row = document.createElement('div');
+            row.className = 'item-row';
+            
+            row.innerHTML = `
+                <input type="text" class="row-input name-input" placeholder="اسم المادة/المكون" value="${name}">
+                <select class="row-select unit-select"></select>
+                <input type="number" step="any" class="row-input qty-input" placeholder="الكمية" value="${qty}">
+                <input type="number" step="any" class="row-input cost-input" placeholder="سعر الشراء" value="${cost}">
+                <button class="delete-btn" onclick="this.parentElement.remove(); checkEmptyList();"><i class="fa-solid fa-trash-can"></i></button>
+            `;
+            
+            const select = row.querySelector('.unit-select');
+            buildUnitOptions(select);
+            if(unit) select.value = unit;
+            
+            container.appendChild(row);
+        }
+
+        function checkEmptyList() {
+            if(document.getElementById('itemsList').children.length === 0) addNewRow();
+        }
+
+        // الحساب التلقائي الذكي بحسب الأوزان والأمتار المضافة
+        function processCalculation() {
+            const rows = document.querySelectorAll('.item-row');
+            let totalCost = 0; 
+            let hasData = false;
+
+            rows.forEach(row => {
+                const unit = row.querySelector('.unit-select').value;
+                const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+                const cost = parseFloat(row.querySelector('.cost-input').value) || 0; 
+
+                if(qty > 0) {
+                    hasData = true;
+                    if (unit === "غرام" || unit === "مل") {
+                        totalCost += (qty / 1000) * cost;
+                    } else if (unit === "سم") {
+                        totalCost += (qty / 100) * cost;
+                    } else {
+                        totalCost += qty * cost; 
+                    }
+                }
+            });
+
+            if(!hasData) {
+                alert("اكتبي كميات ومواد أولاً لحساب الأرباح.");
+                return null;
+            }
+
+            const extra = parseFloat(document.getElementById('calcExtra').value) || 0;
+            const finalPrice = parseFloat(document.getElementById('calcFinalPrice').value) || 0;
+            
+            totalCost += extra;
+            let netProfit = finalPrice - totalCost;
+
+            document.getElementById('resTotalCost').innerText = Math.round(totalCost).toLocaleString() + " د.ع";
+            document.getElementById('resTotalSales').innerText = finalPrice.toLocaleString() + " د.ع";
+            
+            const profitSpan = document.getElementById('resNetProfit');
+            profitSpan.innerText = Math.round(netProfit).toLocaleString() + " د.ع";
+            profitSpan.className = netProfit < 0 ? "profit-val loss-val" : "profit-val";
+
+            document.getElementById('resultsBox').style.display = "block";
+            
+            return { totalCost: Math.round(totalCost), finalPrice, netProfit: Math.round(netProfit) };
+        }
+
+        // حفظ الحسبة أو تعديلها
+        function saveCurrentProject() {
+            const shopName = document.getElementById('shopNameInput').value.trim() || "متجر عام";
+            const projectName = document.getElementById('calcProjectName').value.trim() || "حسبة غير مسماة";
+            
+            const calcResults = processCalculation();
+            if(!calcResults) return;
+
+            const rows = document.querySelectorAll('.item-row');
+            let itemsData = [];
+            rows.forEach(row => {
+                const name = row.querySelector('.name-input').value.trim();
+                const qty = row.querySelector('.qty-input').value;
+                if(name || qty) {
+                    itemsData.push({
+                        name: name || "مادة مبهمة",
+                        unit: row.querySelector('.unit-select').value,
+                        qty: qty || 0,
+                        cost: row.querySelector('.cost-input').value || 0
+                    });
+                }
+            });
+
+            let localData = localStorage.getItem('dukank_cards_' + userEmail);
+            let projects = localData ? JSON.parse(localData) : [];
+
+            if(editingProjectId) {
+                let idx = projects.findIndex(p => p.id === editingProjectId);
+                if(idx !== -1) {
+                    projects[idx] = {
+                        id: editingProjectId, shopName, projectName, 
+                        finalPrice: document.getElementById('calcFinalPrice').value,
+                        extra: document.getElementById('calcExtra').value,
+                        items: itemsData, results: calcResults
+                    };
+                }
+                editingProjectId = null;
+                alert("تم تحديث بطاقة الإنتاج بنجاح! ✨");
+            } else {
+                projects.push({
+                    id: Date.now(), shopName, projectName, 
+                    finalPrice: document.getElementById('calcFinalPrice').value,
+                    extra: document.getElementById('calcExtra').value,
+                    items: itemsData, results: calcResults
+                });
+                alert("تم حفظ الحسبة بنجاح ونقلها لواجهة البطاقات! 👑");
+            }
+
+            localStorage.setItem('dukank_cards_' + userEmail, JSON.stringify(projects));
+            
+            document.getElementById('calcProjectName').value = "";
+            document.getElementById('calcFinalPrice').value = "";
+            document.getElementById('calcExtra').value = "";
+            document.getElementById('itemsList').innerHTML = "";
+            document.getElementById('resultsBox').style.display = "none";
+            addNewRow();
+            renderSavedCards();
+        }
+
+        // استعراض البطاقات وتحديث العداد والأزرار التفاعلية
+        function renderSavedCards() {
+            const grid = document.getElementById('cardsGrid');
+            const countSpan = document.getElementById('savedCount');
+            if(!grid) return;
+
+            let localData = localStorage.getItem('dukank_cards_' + userEmail);
+            let projects = localData ? JSON.parse(localData) : [];
+
+            countSpan.innerText = projects.length;
+
+            if(projects.length === 0) {
+                grid.innerHTML = `<div style="text-align:center; padding:30px; color:#999; font-size:14px;">لا توجد حسبة محفوظة بعد. جربي حفظ حسبتك السحرية الأولى! ✨</div>`;
+                return;
+            }
+
+            grid.innerHTML = "";
+            projects.forEach(project => {
+                const p = project.results;
+                const isLoss = p.netProfit < 0;
+
+                grid.innerHTML += `
+                    <div class="project-card">
+                        <div class="project-card-header">
+                            <span class="project-title">${project.projectName}</span>
+                            <span class="project-shop">${project.shopName}</span>
+                        </div>
+                        <div class="project-details">
+                            <div>تكلفة الإنتاج: <b>${p.totalCost.toLocaleString()} د.ع</b></div>
+                            <div>سعر البيع: <b>${p.finalPrice.toLocaleString()} د.ع</b></div>
+                        </div>
+                        <div class="project-profit-badge">
+                            صافي الربح: <span class="${isLoss ? 'loss-val' : 'profit-val'}">${p.netProfit.toLocaleString()} د.ع</span>
+                        </div>
+                        <div class="card-actions" style="margin-top: 10px;">
+                            <button class="card-btn-edit" onclick="editProject(${project.id})"><i class="fa-solid fa-pen-to-square"></i> تعديل</button>
+                            <button class="card-btn-copy" onclick="duplicateProject(${project.id})"><i class="fa-solid fa-copy"></i> تكرار</button>
+                            <button class="card-btn-delete" onclick="deleteProject(${project.id})"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // دالة تعديل الحسبة وتحميل البيانات للحاسبة
+        function editProject(id) {
+            let localData = localStorage.getItem('dukank_cards_' + userEmail);
+            let projects = localData ? JSON.parse(localData) : [];
+            let p = projects.find(item => item.id === id);
+
+            if(!p) return;
+
+            editingProjectId = p.id;
+            document.getElementById('shopNameInput').value = p.shopName;
+            document.getElementById('calcProjectName').value = p.projectName;
+            document.getElementById('calcFinalPrice').value = p.finalPrice;
+            document.getElementById('calcExtra').value = p.extra;
+
+            const container = document.getElementById('itemsList');
+            container.innerHTML = "";
+            detectShopType();
+
+            p.items.forEach(item => {
+                addNewRow(item.name, item.unit, item.qty, item.cost);
+            });
+
+            switchTab('calc');
+            processCalculation();
+        }
+
+        // تكرار الحسبة لتسريع الإنشاء
+        function duplicateProject(id) {
+            let localData = localStorage.getItem('dukank_cards_' + userEmail);
+            let projects = localData ? JSON.parse(localData) : [];
+            let p = projects.find(item => item.id === id);
+
+            if(!p) return;
+
+            let duplicated = JSON.parse(JSON.stringify(p));
+            duplicated.id = Date.now();
+            duplicated.projectName += " - نسخة";
+
+            projects.push(duplicated);
+            localStorage.setItem('dukank_cards_' + userEmail, JSON.stringify(projects));
+            renderSavedCards();
+            alert("تم تكرار البطاقة بنجاح! 📑");
+        }
+
+        // حذف الحسبة المحفوظة
+        function deleteProject(id) {
+            if(confirm("هل أنتِ متأكدة من حذف هذه الحسبة نهائياً؟")) {
+                let localData = localStorage.getItem('dukank_cards_' + userEmail);
+                let projects = localData ? JSON.parse(localData) : [];
+                projects = projects.filter(item => item.id !== id);
+                
+                localStorage.setItem('dukank_cards_' + userEmail, JSON.stringify(projects));
+                renderSavedCards();
+            }
+        }
+    </script>
+</body>
+</html>

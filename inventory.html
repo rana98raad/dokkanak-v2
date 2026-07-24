@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>دكانك - المخزن الشامل</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <!-- ملف الإعدادات المركزي - الملف الوحيد اللي يعدله المالك الجديد -->
+    <script src="firebase-config.js"></script>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+        body { background-color: #f0fafa; margin: 0; padding: 10px; padding-bottom: 90px; display: flex; flex-direction: column; align-items: center; }
+        .header { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 10px 5px; margin-bottom: 15px; }
+        .back-btn { font-size: 24px; cursor: pointer; text-decoration: none; color: #333; font-weight: bold; }
+        .app-title { color: #1EA896; font-weight: bold; font-size: 22px; }
+        .config-warning { width: 100%; background-color: #FFF3CD; color: #856404; border: 1px solid #FFEBAA; border-radius: 12px; padding: 12px; font-size: 13px; text-align: center; font-weight: bold; line-height: 1.6; display: none; margin-bottom: 10px; }
+        .table-container { width: 100%; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; text-align: center; }
+        thead { background-color: #1EA896; color: white; }
+        th { padding: 15px 3px; font-size: 14px; font-weight: bold; }
+        .t-row { border-bottom: 1px solid #f0f0f0; transition: 0.3s; cursor: pointer; }
+        td { padding: 18px 3px; font-size: 14px; color: #333; font-weight: bold; }
+        .low-stock { color: #d32f2f; font-weight: bold; background: #ffebee; border-radius: 4px; padding: 2px 4px; }
+        .warning-icon { color: #fbc02d; margin-left: 5px; }
+        .fab-add { position: fixed; bottom: 30px; left: 25px; background: #1EA896; color: white; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 35px; border: none; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2); z-index: 999; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; padding: 15px; }
+        .modal-content { background: white; padding: 25px 20px; border-radius: 20px; width: 100%; max-width: 360px; text-align: right; box-shadow: 0 10px 25px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto; }
+        .input-group { position: relative; margin-bottom: 12px; width: 100%; }
+        input, select { width: 100%; padding: 14px 12px; border: 1px solid #ccc; border-radius: 10px; box-sizing: border-box; outline: none; font-size: 15px; background: #fafafa; text-align: right; color: #333; }
+        input:focus, select:focus { border-color: #1EA896; background: #fff; }
+        .save-btn { width: 100%; padding: 14px; background: #1EA896; color: white; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 16px; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <a href="main.html" class="back-btn"><i class="fa-solid fa-arrow-right"></i></a>
+        <span class="app-title">دكانك - المخزن المرن</span>
+        <div style="width:30px;"></div>
+    </div>
+
+    <div id="configWarning" class="config-warning">
+        ⚠️ لم يتم ربط قاعدة البيانات بعد. الرجاء تعديل ملف <b>firebase-config.js</b> بمفاتيح مشروعك الخاص.
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 30%;">المادة</th>
+                    <th style="width: 15%;">الوحدة</th>
+                    <th style="width: 18%;">جملة الوحدة</th>
+                    <th style="width: 18%;">بيع الوحدة</th>
+                    <th style="width: 19%;">المتبقي</th>
+                </tr>
+            </thead>
+            <tbody id="inventoryBody">
+                <tr><td colspan="5" style="color: #666; padding: 25px; font-size: 15px;">جاري تحميل المخزن السحابي... ⏳</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <button class="fab-add" onclick="openModal()">+</button>
+
+    <div id="itemModal" class="modal">
+        <div class="modal-content">
+            <h3 style="text-align:center; color:#1EA896; margin-bottom: 20px; font-size: 20px; font-weight: bold;">إضافة مادة للمخزن الشامل</h3>
+            <div class="input-group"><input type="text" id="pName" placeholder="اسم المادة"></div>
+            <div class="input-group">
+                <select id="pUnit">
+                    <option value="قطع">بالقطعة (عدد)</option>
+                    <option value="متر">بالمتر</option>
+                    <option value="كيلو">بالكيلوغرام</option>
+                    <option value="غرام">بالغرام</option>
+                </select>
+            </div>
+            <div class="input-group"><input type="number" step="any" id="pQty" placeholder="الكمية الإجمالية"></div>
+            <div class="input-group"><input type="number" step="any" id="pWholesale" placeholder="سعر تكلفة الوحدة"></div>
+            <div class="input-group"><input type="number" step="any" id="pPrice" placeholder="سعر بيع الوحدة"></div>
+            <div class="input-group"><input type="number" step="any" id="pAlert" placeholder="تنبيه عند المتبقي اقل من..."></div>
+            <button class="save-btn" id="btnSave" onclick="saveItem()">حفظ في المخزن</button>
+            <button class="save-btn" style="background:#bbb; margin-top:10px;" onclick="closeModal()">إلغاء</button>
+        </div>
+    </div>
+
+    <script>
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        let userEmail = localStorage.getItem('userEmail') || "";
+
+        window.onload = function () {
+            if (typeof DOKANAK_CONFIG_READY !== 'undefined' && !DOKANAK_CONFIG_READY) {
+                document.getElementById('configWarning').style.display = 'block';
+            }
+
+            auth.onAuthStateChanged(user => {
+                if (user && user.email) {
+                    userEmail = user.email.toLowerCase();
+                    localStorage.setItem('userEmail', userEmail);
+                    listenToInventory();
+                } else {
+                    window.location.replace("index.html");
+                }
+            });
+        };
+
+        // مستمع سحابي فوري ومباشر للتعديلات في المخزن
+        function listenToInventory() {
+            if (!userEmail) {
+                console.error("البريد الإلكتروني غير مخزن محلياً.");
+                return;
+            }
+            db.collection("users").doc(userEmail).collection("inventory")
+            .onSnapshot((snapshot) => {
+                let serverInventory = [];
+                snapshot.forEach((doc) => {
+                    let item = doc.data();
+                    item.id = doc.id;
+                    serverInventory.push(item);
+                });
+                renderInventory(serverInventory);
+            }, (error) => {
+                console.error("خطأ أثناء جلب بيانات المخزن:", error);
+                const body = document.getElementById('inventoryBody');
+                if(body) body.innerHTML = `<tr><td colspan="5" style="color: #d32f2f; padding: 25px;">فشل الاتصال بالسيرفر! تأكدي من الإنترنت. 🔌</td></tr>`;
+            });
+        }
+
+        // عرض بيانات الجدول وتأثير تناقص الكميات
+        function renderInventory(items) {
+            const body = document.getElementById('inventoryBody');
+            if(!body) return;
+            
+            if (items.length === 0) {
+                body.innerHTML = `<tr><td colspan="5" style="color: #666; padding: 25px; font-size: 15px;">المخزن فارغ حالياً، اضغطي على زر (+) لإضافة مادة! ✨</td></tr>`;
+                return;
+            }
+
+            body.innerHTML = "";
+            items.forEach((item) => {
+                // "المتبقي" لازم يعرض rem (الكمية الفعلية بعد البيع) وليس quantity (الكمية الأصلية الثابتة)
+                const qty = Number(item.rem !== undefined && item.rem !== null ? item.rem : (item.quantity || 0));
+                const alertLimit = Number(item.alertVal || 0);
+                const isLow = (alertLimit > 0 && qty <= alertLimit);
+                
+                body.innerHTML += `
+                <tr class="t-row" onclick="askDelete('${item.id}', '${item.name.replace(/'/g, "\\'")}')">
+                    <td style="text-align: right; padding-right: 8px;">${item.name}</td>
+                    <td>${item.unit || 'قطع'}</td>
+                    <td>${parseFloat(item.wholesale || 0).toLocaleString()}</td>
+                    <td>${parseFloat(item.price || 0).toLocaleString()}</td>
+                    <td class="${isLow ? 'low-stock' : ''}">${qty} ${isLow ? '<i class="fas fa-exclamation-triangle warning-icon"></i>' : ''}</td>
+                </tr>`;
+            });
+        }
+
+        // حفظ مادة جديدة مع حماية مدخلات الأرقام وتصفير الحقول بعد الإضافة
+        function saveItem() {
+            const name = document.getElementById('pName').value.trim();
+            const total = document.getElementById('pQty').value;
+            const btnSave = document.getElementById('btnSave');
+
+            if(!name || !total) {
+                alert("يرجى إدخال اسم المادة والكمية الإجمالية.");
+                return;
+            }
+
+            btnSave.disabled = true;
+            btnSave.innerText = "جاري الحفظ...";
+
+            // تأمين تحويل الأرقام لمنع حفظ الـ NaN بقاعدة البيانات
+            const qtyVal = parseFloat(total) || 0;
+            const wholesaleVal = parseFloat(document.getElementById('pWholesale').value) || 0;
+            const priceVal = parseFloat(document.getElementById('pPrice').value) || 0;
+            const alertVal = parseFloat(document.getElementById('pAlert').value) || 0;
+
+            db.collection("users").doc(userEmail).collection("inventory").add({
+                name: name,
+                unit: document.getElementById('pUnit').value,
+                quantity: qtyVal,
+                rem: qtyVal,
+                wholesale: wholesaleVal,
+                price: priceVal,
+                alertVal: alertVal
+            }).then(() => { 
+                btnSave.disabled = false;
+                btnSave.innerText = "حفظ في المخزن";
+                closeModal(); 
+                resetInputs(); // تصفير الحقول لكي لا تظهر القيم القديمة بالمرة القادمة
+            }).catch((err) => {
+                console.error("خطأ أثناء الحفظ:", err);
+                alert("فشل الحفظ في السيرفر السحابي.");
+                btnSave.disabled = false;
+                btnSave.innerText = "حفظ في المخزن";
+            });
+        }
+
+        // حذف مادة مع حماية الاسم من الرموز الخاصة التي تعيق دالة الـ JS
+        function askDelete(id, name) {
+            if(confirm("هل أنتِ متأكدة من حذف مادة: " + name + " نهائياً من المخزن؟")) {
+                db.collection("users").doc(userEmail).collection("inventory").doc(id).delete()
+                .then(() => console.log("تم الحذف بنجاح"))
+                .catch((err) => alert("تعذر حذف المادة: " + err.message));
+            }
+        }
+
+        // تصفير حقول الإدخال
+        function resetInputs() {
+            document.getElementById('pName').value = "";
+            document.getElementById('pQty').value = "";
+            document.getElementById('pWholesale').value = "";
+            document.getElementById('pPrice').value = "";
+            document.getElementById('pAlert').value = "";
+            document.getElementById('pUnit').selectedIndex = 0;
+        }
+
+        function openModal() { document.getElementById('itemModal').style.display = 'flex'; }
+        function closeModal() { document.getElementById('itemModal').style.display = 'none'; }
+    </script>
+</body>
+</html>

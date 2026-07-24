@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>استعادة كلمة السر</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <!-- ملف الإعدادات المركزي - الملف الوحيد اللي يعدله المالك الجديد -->
+    <script src="emailjs-config.js"></script>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+        body { background: #f1f9fb; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .box { background: white; padding: 30px; border-radius: 25px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        h2 { color: #1EA896; margin-bottom: 20px; font-weight: bold; }
+        .form-input { width: 100%; padding: 15px; border-radius: 14px; border: 1px solid #ddd; outline: none; text-align: center; font-size: 16px; margin-bottom: 15px; }
+        .form-input:focus { border-color: #1EA896; }
+        .otp-inputs { display: flex; justify-content: center; gap: 8px; margin: 20px 0; direction: ltr; }
+        .otp-box { width: 45px; height: 45px; text-align: center; border: 1px solid #ddd; border-radius: 10px; font-size: 20px; font-weight: bold; outline: none; }
+        .otp-box:focus { border-color: #1EA896; box-shadow: 0 0 5px rgba(30, 168, 150, 0.3); }
+        .btn { width: 100%; padding: 15px; background: #1EA896; color: white; border: none; border-radius: 15px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: background 0.2s; }
+        .btn:hover { background: #168a7b; }
+        .btn:disabled { background: #a8d5cf; cursor: not-allowed; }
+        .btn-secondary { background: #8FA3C7; }
+        .btn-secondary:hover { background: #7a8fae; }
+        #verificationArea { display: none; }
+        .config-warning { width: 100%; background-color: #FFF3CD; color: #856404; border: 1px solid #FFEBAA; border-radius: 10px; padding: 12px; font-size: 13px; text-align: center; margin-bottom: 15px; display: none; line-height: 1.6; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <div id="configWarning" class="config-warning">
+        ⚠️ لم يتم ربط خدمة إرسال البريد بعد. الرجاء تعديل ملف <b>emailjs-config.js</b> بمفاتيح حسابك الخاص قبل الاستخدام.
+    </div>
+    <div id="otpStep">
+        <h2>تأكيد الهوية</h2>
+
+        <input type="email" id="resetEmail" class="form-input" placeholder="أدخل إيميلك المسجل" required>
+
+        <button id="sendBtn" class="btn" onclick="sendOtp(event)">إرسال رمز التحقق</button>
+
+        <div id="verificationArea">
+            <p style="font-size: 14px; color: #666; margin-top: 15px;">أدخل الرمز المكون من 6 أرقام المرسل إلى بريدك:</p>
+            <div class="otp-inputs" id="otpInputs">
+                <input type="text" class="otp-box" maxlength="1" pattern="[0-9]*" inputmode="numeric">
+                <input type="text" class="otp-box" maxlength="1" pattern="[0-9]*" inputmode="numeric">
+                <input type="text" class="otp-box" maxlength="1" pattern="[0-9]*" inputmode="numeric">
+                <input type="text" class="otp-box" maxlength="1" pattern="[0-9]*" inputmode="numeric">
+                <input type="text" class="otp-box" maxlength="1" pattern="[0-9]*" inputmode="numeric">
+                <input type="text" class="otp-box" maxlength="1" pattern="[0-9]*" inputmode="numeric">
+            </div>
+            <button class="btn btn-secondary" onclick="verifyOtp(event)">تحقق وتأكيد</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let generatedOtp = "";
+    const inputs = document.querySelectorAll('.otp-box');
+
+    window.addEventListener('DOMContentLoaded', function () {
+        if (typeof EMAILJS_CONFIG_READY !== 'undefined' && !EMAILJS_CONFIG_READY) {
+            document.getElementById('configWarning').style.display = 'block';
+        }
+    });
+
+    // كود التنقل التلقائي ودعم ميزة اللصق (Paste)
+    inputs.forEach((input, index) => {
+        input.addEventListener('input', (e) => {
+            if (input.value.length === 1 && index < inputs.length - 1) {
+                inputs[index + 1].focus();
+            }
+        });
+
+        input.addEventListener('keydown', (e) => {
+            if (e.key === "Backspace" && input.value.length === 0 && index > 0) {
+                inputs[index - 1].focus();
+            }
+        });
+
+        // إضافة دعم لصق الكود الكامل المكون من 6 أرقام دفعة واحدة
+        input.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const pasteData = (e.clipboardData || window.clipboardData).getData('text').trim();
+            if (pasteData.length === 6 && /^\d+$/.test(pasteData)) {
+                inputs.forEach((box, i) => {
+                    box.value = pasteData[i];
+                });
+                inputs[5].focus();
+            }
+        });
+    });
+
+    // دالة إرسال الرمز عبر EmailJS
+    function sendOtp(e) {
+        e.preventDefault();
+        const email = document.getElementById('resetEmail').value.trim();
+        const sendBtn = document.getElementById('sendBtn');
+
+        if (!email) {
+            alert("يرجى إدخال البريد الإلكتروني أولاً.");
+            return;
+        }
+
+        if (typeof EMAILJS_CONFIG_READY !== 'undefined' && !EMAILJS_CONFIG_READY) {
+            alert("لم يتم ربط خدمة إرسال البريد بعد. راجع ملف emailjs-config.js");
+            return;
+        }
+
+        sendBtn.disabled = true;
+        sendBtn.innerText = "جاري إرسال الرمز...";
+
+        generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
+
+        emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+            to_email: email,
+            otp_code: generatedOtp
+        }).then(() => {
+            alert("تم إرسال الرمز بنجاح! يرجى فحص بريدك الوارد.");
+            sendBtn.innerText = "إعادة إرسال الرمز";
+            sendBtn.disabled = false;
+            document.getElementById('verificationArea').style.display = 'block';
+            inputs[0].focus();
+        }).catch((err) => {
+            alert("فشل إرسال الرمز، تأكد من صحة البريد الإلكتروني.");
+            sendBtn.innerText = "إرسال رمز التحقق";
+            sendBtn.disabled = false;
+            console.error(err);
+        });
+    }
+
+    // دالة التحقق من الرمز المدخل والتوجيه لصفحة تغيير كلمة السر
+    function verifyOtp(e) {
+        e.preventDefault();
+        let entered = "";
+        inputs.forEach(i => entered += i.value);
+
+        if (entered.length < 6) {
+            alert("يرجى إدخال الرمز كاملاً المكون من 6 أرقام.");
+            return;
+        }
+
+        if (entered === generatedOtp) {
+            alert("تم التحقق بنجاح! جاري الانتقال لصفحة تغيير كلمة السر.");
+            localStorage.setItem('resettingEmail', document.getElementById('resetEmail').value.trim());
+            window.location.href = "reset-password.html";
+        } else {
+            alert("الرمز غير صحيح، يرجى المحاولة مرة أخرى.");
+        }
+    }
+</script>
+</body>
+</html>

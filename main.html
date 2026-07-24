@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>دكانك - الرئيسية</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <!-- ملف الإعدادات المركزي - الملف الوحيد اللي يعدله المالك الجديد -->
+    <script src="firebase-config.js"></script>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+        body { background-color: #F4FBFB; min-height: 100vh; display: flex; flex-direction: column; padding: 20px 15px 90px 15px; }
+        .dashboard-container { width: 100%; max-width: 420px; margin: 15px auto 0 auto; display: flex; flex-direction: column; gap: 20px; }
+        .grid-section { width: 100%; display: flex; gap: 15px; }
+        .storage-card { flex: 1.1; background-color: #38FFDB; border-radius: 20px; display: flex; justify-content: center; align-items: center; cursor: pointer; min-height: 195px; box-shadow: 0 4px 10px rgba(56, 255, 219, 0.15); text-decoration: none; }
+        .storage-title { font-size: 28px; font-weight: bold; color: #000; }
+        .side-buttons { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+        .orange-btn { background-color: #F8A951; color: #000; text-decoration: none; display: flex; justify-content: center; align-items: center; padding: 14px; border-radius: 14px; font-size: 16px; font-weight: bold; height: 55px; border: none; cursor: pointer; width: 100%; font-family: 'Cairo', sans-serif; }
+        .cooking-calculator-banner { width: 100%; background-color: #1EA896; color: #FFF; padding: 18px; border-radius: 16px; text-align: center; text-decoration: none; display: flex; flex-direction: column; gap: 6px; }
+        .calc-title { font-size: 17px; font-weight: bold; display: flex; justify-content: center; align-items: center; gap: 8px; }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: #FFF; border-top: 1px solid #EAEAEA; padding: 12px 10px; display: flex; justify-content: space-around; z-index: 100; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: #000; text-decoration: none; font-size: 12px; font-weight: bold; }
+        .nav-item.active { color: #1EA896; }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-container">
+        <div class="grid-section">
+            <a href="inventory.html" class="storage-card"><div class="storage-title">المخزن</div></a>
+            <div class="side-buttons">
+                <a href="orders.html" class="orange-btn" style="display:flex;">الطلبات</a>
+                <button type="button" onclick="checkPlanAndRedirect('profile.html', 'reports')" class="orange-btn">الأرباح</button>
+                <a href="notes.html" class="orange-btn" style="display:flex;">الملاحظات</a>
+            </div>
+        </div>
+        <a href="calculator.html" class="cooking-calculator-banner">
+            <div class="calc-title"><i class="fa-solid fa-calculator"></i> حاسبة الكلفة الذكية</div>
+        </a>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="settings.html" class="nav-item"><i class="fa-solid fa-gear"></i><span>الإعدادات</span></a>
+        <a href="notification.html" class="nav-item"><i class="fa-solid fa-bell"></i><span>الإشعارات</span></a>
+        <a href="main.html" class="nav-item active"><i class="fa-solid fa-house"></i><span>الرئيسية</span></a>
+    </nav>
+
+    <script>
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // التحقق من حالة تسجيل الدخول ومنع أي شخص غير مسجل من الدخول
+        auth.onAuthStateChanged(function (user) {
+            if (!user) {
+                window.location.replace("index.html");
+            } else {
+                localStorage.setItem('userEmail', user.email.toLowerCase());
+                localStorage.setItem('isLoggedIn', 'true');
+            }
+        });
+
+        // دالة التحقق من الباقة قبل فتح ميزة الأرباح
+        async function checkPlanAndRedirect(url, feature) {
+            const email = localStorage.getItem('userEmail');
+
+            if (!email) {
+                alert("لم يتم العثور على بيانات المستخدم، يرجى تسجيل الدخول مجدداً.");
+                window.location.replace("index.html");
+                return;
+            }
+
+            try {
+                const doc = await db.collection("users").doc(email).get();
+
+                if (doc.exists) {
+                    const userData = doc.data();
+                    const plan = userData.plan || 'free';
+                    localStorage.setItem('userPlan', plan);
+
+                    if (plan === 'free' && feature === 'reports') {
+                        alert("⚠️ ميزة الأرباح والأداء المالي متاحة للباقات المدفوعة فقط. يرجى ترقية حسابك لفتح التقرير!");
+                    } else {
+                        window.location.href = url;
+                    }
+                } else {
+                    console.warn("مستند المستخدم غير موجود بقاعدة البيانات، جاري التوجيه المباشر كزائر مجاني.");
+                    window.location.href = url;
+                }
+            } catch (error) {
+                console.error("خطأ أثناء التحقق من الاشتراك:", error);
+                alert("تعذر الاتصال بالخادم للتحقق من باقة الاشتراك، يرجى التأكد من الإنترنت والمحاولة مجدداً.");
+            }
+        }
+    </script>
+</body>
+</html>

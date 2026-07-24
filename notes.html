@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>دكانك - ملاحظاتي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <!-- ملف الإعدادات المركزي - الملف الوحيد اللي يعدله المالك الجديد -->
+    <script src="firebase-config.js"></script>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+        body { background-color: #f5f5f5; color: #333; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; box-sizing: border-box; }
+        .notes-container { width: 100%; max-width: 400px; position: relative; padding-top: 20px; }
+        .x-close-new { position: absolute; right: 5px; top: 0; font-size: 24px; cursor: pointer; color: #1EA896; font-weight: bold; text-decoration: none; }
+        .notes-title { text-align: center; font-size: 22px; font-weight: bold; margin-bottom: 20px; color: #1EA896; }
+        .config-warning { width: 100%; background-color: #FFF3CD; color: #856404; border: 1px solid #FFEBAA; border-radius: 12px; padding: 12px; font-size: 13px; text-align: center; font-weight: bold; line-height: 1.6; display: none; margin-bottom: 15px; }
+        .search-box { width: 100%; padding: 12px 20px; border-radius: 15px; border: 1px solid #ccc; background: #fff; box-sizing: border-box; font-size: 14px; text-align: right; margin-bottom: 25px; outline: none; }
+        .n-grid-new { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding-bottom: 100px; width: 100%; }
+        .n-card-new { background: #fff; border-radius: 15px; min-height: 120px; padding: 15px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 10px rgba(0,0,0,0.05); position: relative; border-top: 5px solid #ccc; box-sizing: border-box; }
+        .n-card-new.color-0 { border-top-color: #ffeb3b; } 
+        .n-card-new.color-1 { border-top-color: #2196f3; } 
+        .n-card-new.color-2 { border-top-color: #4caf50; } 
+        .n-card-new.color-3 { border-top-color: #f44336; } 
+        .n-content { font-size: 14px; color: #333; word-break: break-word; text-align: right; margin-bottom: 10px; line-height: 1.4; }
+        .n-actions { display: flex; justify-content: flex-end; gap: 12px; font-size: 13px; }
+        .act-edit { color: #2196f3; cursor: pointer; font-weight: bold; }
+        .act-del { color: #f44336; cursor: pointer; font-weight: bold; }
+        .btn-add-floating { position: fixed; bottom: 30px; left: calc(50% - 180px); width: 50px; height: 50px; background: #1EA896; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; border: none; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2); z-index: 10000; }
+        @media(max-width: 430px) { .btn-add-floating { left: 30px; } }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10002; justify-content: center; align-items: center; backdrop-filter: blur(4px); }
+        .modal-content { background: #fff; padding: 20px; border-radius: 25px; width: 85%; max-width: 320px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); box-sizing: border-box; }
+        .modal-textarea { width: 100%; height: 100px; border-radius: 12px; border: 1px solid #ccc; padding: 10px; box-sizing: border-box; resize: none; text-align: right; font-size: 14px; outline: none; margin-bottom: 15px; }
+        .btn-save { background: #1EA896; color: white; padding: 12px; width: 100%; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="notes-container">
+        <a href="main.html" class="x-close-new"><i class="fa-solid fa-arrow-right"></i></a>
+        <div class="notes-title">ملاحظاتي السحابية</div>
+        <div id="configWarning" class="config-warning">
+            ⚠️ لم يتم ربط قاعدة البيانات بعد. الرجاء تعديل ملف <b>firebase-config.js</b> بمفاتيح مشروعك الخاص.
+        </div>
+        <input type="text" id="noteSearch" class="search-box" placeholder="البحث في الملاحظات..." oninput="renderNotes()">
+        <div class="n-grid-new" id="notesGrid"></div>
+    </div>
+    
+    <button class="btn-add-floating" onclick="openNoteModal()">+</button>
+
+    <div id="noteModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 id="modalTitle" style="margin-bottom: 15px; color: #1EA896;">إضافة ملاحظة</h3>
+            <textarea id="modalTextarea" class="modal-textarea" placeholder="اكتب ملاحظتك السحرية هنا..."></textarea>
+            <button id="saveBtn" class="btn-save" onclick="saveNoteFromModal()">حفظ</button>
+            <button class="btn-save" style="background:#eee; color:#333; margin-top:10px;" onclick="closeNoteModal()">إلغاء</button>
+        </div>
+    </div>
+
+    <script>
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        let userEmail = localStorage.getItem('userEmail') || "";
+        let allNotes = []; // مصفوفة لتخزين الملاحظات محلياً للبحث السريع
+        let currentEditingId = null; // يحفظ id الملاحظة أثناء التعديل
+
+        window.onload = function() {
+            if (typeof DOKANAK_CONFIG_READY !== 'undefined' && !DOKANAK_CONFIG_READY) {
+                document.getElementById('configWarning').style.display = 'block';
+            }
+
+            auth.onAuthStateChanged(user => {
+                if (user && user.email) {
+                    userEmail = user.email.toLowerCase();
+                    localStorage.setItem('userEmail', userEmail);
+                    listenToNotes();
+                } else {
+                    window.location.replace("index.html");
+                }
+            });
+        };
+
+        // مستمع سحابي فوري للملاحظات
+        function listenToNotes() {
+            if (!userEmail) return;
+
+            db.collection("users").doc(userEmail).collection("notes")
+            .orderBy("createdAt", "desc")
+            .onSnapshot((snapshot) => {
+                allNotes = [];
+                snapshot.forEach((doc) => {
+                    let note = doc.data();
+                    note.id = doc.id;
+                    allNotes.push(note);
+                });
+                renderNotes(); // عرض الملاحظات بعد جلبها أو تعديلها
+            }, (error) => {
+                console.error("خطأ في جلب الملاحظات:", error);
+                document.getElementById('notesGrid').innerHTML = `<p style="grid-column: 1/3; text-align:center; color:#f44336;">فشل الاتصال بالسيرفر السحابي 📡</p>`;
+            });
+        }
+
+        // دالة عرض وتصفية الملاحظات (تدعم البحث الفوري)
+        function renderNotes() {
+            const grid = document.getElementById('notesGrid');
+            const searchQuery = document.getElementById('noteSearch').value.trim().toLowerCase();
+            
+            if (!grid) return;
+            grid.innerHTML = "";
+
+            // تصفية الملاحظات بناءً على كلمة البحث
+            const filteredNotes = allNotes.filter(note => {
+                const content = (note.text || "").toLowerCase();
+                return content.includes(searchQuery);
+            });
+
+            if (filteredNotes.length === 0) {
+                grid.innerHTML = `<p style="grid-column: 1/3; text-align:center; color:#888; padding: 20px;">لا توجد ملاحظات لعرضها.. ✨</p>`;
+                return;
+            }
+
+            // عرض الملاحظات في الكروت مع تدوير الألوان الأربعة تلقائياً
+            filteredNotes.forEach((note, index) => {
+                const colorIndex = index % 4; // تدوير الألوان من 0 إلى 3
+                grid.innerHTML += `
+                    <div class="n-card-new color-${colorIndex}">
+                        <div class="n-content">${note.text}</div>
+                        <div class="n-actions">
+                            <span class="act-edit" onclick="openNoteModal('${note.id}', \`${note.text.replace(/`/g, "\\`").replace(/\$/g, "\\$")}\`)">تعديل</span>
+                            <span class="act-del" onclick="deleteNote('${note.id}')">حذف</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // دالة حفظ الملاحظة (جديدة أو معدلة)
+        function saveNoteFromModal() {
+            const text = document.getElementById('modalTextarea').value.trim();
+            const saveBtn = document.getElementById('saveBtn');
+
+            if (!text) {
+                alert("يرجى كتابة ملاحظة أولاً!");
+                return;
+            }
+
+            saveBtn.disabled = true;
+            saveBtn.innerText = "جاري الحفظ...";
+
+            if (currentEditingId) {
+                // عملية تعديل ملاحظة سابقة
+                db.collection("users").doc(userEmail).collection("notes").doc(currentEditingId).update({
+                    text: text,
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                })
+                .then(() => {
+                    closeNoteModal();
+                })
+                .catch(err => {
+                    alert("حدث خطأ أثناء تعديل الملاحظة.");
+                    console.error(err);
+                    saveBtn.disabled = false;
+                    saveBtn.innerText = "حفظ";
+                });
+            } else {
+                // عملية إضافة ملاحظة جديدة
+                db.collection("users").doc(userEmail).collection("notes").add({
+                    text: text,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                })
+                .then(() => {
+                    closeNoteModal();
+                })
+                .catch(err => {
+                    alert("حدث خطأ أثناء حفظ الملاحظة.");
+                    console.error(err);
+                    saveBtn.disabled = false;
+                    saveBtn.innerText = "حفظ";
+                });
+            }
+        }
+
+        // دالة حذف ملاحظة
+        function deleteNote(id) {
+            if (confirm("هل أنتِ متأكدة من حذف هذه الملاحظة نهائياً؟")) {
+                db.collection("users").doc(userEmail).collection("notes").doc(id).delete()
+                .catch(err => alert("تعذر الحذف: " + err.message));
+            }
+        }
+
+        // فتح وإغلاق الـ Modal الخاص بالإضافة والتعديل
+        function openNoteModal(id = null, existingText = "") {
+            const modal = document.getElementById('noteModal');
+            const title = document.getElementById('modalTitle');
+            const textarea = document.getElementById('modalTextarea');
+            const saveBtn = document.getElementById('saveBtn');
+
+            modal.style.display = 'flex';
+            saveBtn.disabled = false;
+            saveBtn.innerText = "حفظ";
+
+            if (id) {
+                currentEditingId = id;
+                title.innerText = "تعديل الملاحظة";
+                textarea.value = existingText;
+            } else {
+                currentEditingId = null;
+                title.innerText = "إضافة ملاحظة";
+                textarea.value = "";
+            }
+            textarea.focus();
+        }
+
+        function closeNoteModal() {
+            document.getElementById('noteModal').style.display = 'none';
+            document.getElementById('modalTextarea').value = "";
+            currentEditingId = null;
+        }
+    </script>
+</body>
+</html>

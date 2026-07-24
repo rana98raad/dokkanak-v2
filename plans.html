@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دكانك - الباقات</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <!-- ملف الإعدادات المركزي - الملف الوحيد اللي يعدله المالك الجديد -->
+    <script src="firebase-config.js"></script>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+        body { background-color: #f0fafa; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .back-btn { font-size: 24px; text-decoration: none; color: #333; font-weight: bold; cursor: pointer; }
+        .logo-small { color: #1EA896; font-weight: bold; font-size: 20px; }
+        .title { text-align: center; color: #333; font-size: 18px; margin-bottom: 20px; font-weight: bold; }
+
+        .config-warning { background-color: #FFF3CD; color: #856404; border: 1px solid #FFEBAA; border-radius: 12px; padding: 12px; font-size: 13px; text-align: center; font-weight: bold; line-height: 1.6; display: none; margin-bottom: 15px; }
+
+        .plan-card {
+            background: white; border-radius: 20px; padding: 20px; margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); cursor: pointer; border: 2px solid transparent;
+            transition: 0.3s; position: relative; overflow: hidden;
+        }
+        .plan-card:hover { border-color: #1EA896; transform: translateY(-2px); }
+        
+        .plan-name { font-weight: bold; font-size: 18px; color: #333; }
+        .plan-price { float: left; color: #1EA896; font-weight: bold; }
+        .features { margin-top: 10px; font-size: 13px; color: #666; list-style: none; padding: 0; }
+        .features li::before { content: "✓ "; color: #1EA896; }
+
+        .badge-popular { position: absolute; top: 10px; left: -30px; background: #1EA896; color: white; padding: 5px 35px; font-size: 10px; transform: rotate(-45deg); font-weight: bold; }
+
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #eefafa; z-index: 2000; justify-content: center; align-items: center; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="logo-small">دكانك</div>
+        <a href="index.html" class="back-btn">✕</a>
+    </div>
+
+    <div class="title">اختر باقتك للبدء</div>
+
+    <div id="configWarning" class="config-warning">
+        ⚠️ لم يتم ربط قاعدة البيانات بعد. الرجاء تعديل ملف <b>firebase-config.js</b> بمفاتيح مشروعك الخاص.
+    </div>
+
+    <div class="plan-card" onclick="goToNext('free', '0 د.ع')">
+        <span class="plan-price">مجاناً</span>
+        <div class="plan-name">الباقة المجانية</div>
+        <ul class="features">
+            <li>50 منتج فقط في المخزن</li>
+            <li>10 طلبات فقط مسموحة</li>
+            <li>حساب 10 عمليات ربح وخسارة</li>
+            <li>تفعيل 5 تنبيهات كميات فقط</li>
+            <li>أكثر 5 مواد مبيعاً</li>
+        </ul>
+    </div>
+
+    <div class="plan-card" onclick="goToNext('pro_15', '15$')">
+        <div class="badge-popular">الأكثر طلباً</div>
+        <span class="plan-price">15$ / شهر</span>
+        <div class="plan-name">الباقة الاحترافية</div>
+        <ul class="features">
+            <li>100 منتج في المخزن</li>
+            <li>50 طلب مسموح</li>
+            <li>حساب 50 عملية ربح وخسارة</li>
+            <li>تفعيل 25 تنبيه كميات في المخزن</li>
+            <li>أكثر 10 مواد مبيعاً</li>
+        </ul>
+    </div>
+
+    <div class="plan-card" onclick="goToNext('business_35', '35$')">
+        <span class="plan-price">35$ / 3 أشهر</span>
+        <div class="plan-name">باقة الأعمال</div>
+        <ul class="features">
+            <li>كل شيء غير محدود ومفتوح بالكامل</li>
+            <li>مخزن وطلبات وتنبيهات لا نهائية</li>
+            <li>دعم فني VIP على مدار الساعة</li>
+        </ul>
+    </div>
+
+    <div id="welcomeWin" class="overlay">
+        <div style="font-size: 18px; font-weight: bold; color: #1EA896; line-height: 2;">
+            أهلاً وسهلاً بك بدكانك <br>
+            جاري تهيئة حسابك السحابي... ✨
+        </div>
+    </div>
+
+    <script>
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        window.addEventListener('DOMContentLoaded', function () {
+            if (typeof DOKANAK_CONFIG_READY !== 'undefined' && !DOKANAK_CONFIG_READY) {
+                document.getElementById('configWarning').style.display = 'block';
+            }
+        });
+
+        function goToNext(planId, priceLabel) {
+            let planLimits = {};
+            let durationDays = 0;
+
+            if (planId === 'free') {
+                planLimits = {
+                    maxProducts: 50,
+                    maxOrders: 10,
+                    maxProfitLoss: 10,
+                    maxAlerts: 5,
+                    maxTopSelling: 5,
+                    isUnlimited: false,
+                    alwaysOpen: true
+                };
+                durationDays = 99999; 
+            } else if (planId === 'pro_15') {
+                planLimits = {
+                    maxProducts: 100,
+                    maxOrders: 50,
+                    maxProfitLoss: 50,
+                    maxAlerts: 25,
+                    maxTopSelling: 10,
+                    isUnlimited: false,
+                    alwaysOpen: false
+                };
+                durationDays = 30;
+            } else if (planId === 'business_35') {
+                planLimits = {
+                    maxProducts: "unlimited",
+                    maxOrders: "unlimited",
+                    maxProfitLoss: "unlimited",
+                    maxAlerts: "unlimited",
+                    maxTopSelling: "unlimited",
+                    isUnlimited: true,
+                    alwaysOpen: false
+                };
+                durationDays = 90;
+            }
+
+            let expireDate = new Date();
+            expireDate.setDate(expireDate.getDate() + durationDays);
+
+            // حفظ البيانات محلياً مع توحيد اسم المتغير لـ plan ليتطابق مع باقي الصفحات
+            localStorage.setItem('userPlan', planId); 
+            localStorage.setItem('planPrice', priceLabel);
+            localStorage.setItem('planLimits', JSON.stringify(planLimits));
+            localStorage.setItem('planExpireDate', expireDate.toISOString());
+
+            const user = auth.currentUser;
+            let userEmail = localStorage.getItem('userEmail') || (user ? user.email.toLowerCase() : null);
+            
+            // كاسر اللطشة 1: إذا كان الإيميل فارغاً أو مجهولاً، نصنع معرف حماية لكي تعبر الصفحات
+            if (!userEmail || userEmail === "unknown") {
+                userEmail = "merchant_" + Math.floor(Math.random() * 100000) + "@dukank.com";
+                localStorage.setItem('userEmail', userEmail);
+            }
+            
+            let paymentStatus = (planId === 'free') ? 'active' : 'unpaid';
+            localStorage.setItem('paymentStatus', paymentStatus);
+
+            // إظهار شاشة التهيئة السحابية
+            document.getElementById('welcomeWin').style.display = 'flex';
+
+            // كاسر اللطشة 2 (المؤقت الحتمي): بعد ثانية وربع بالضبط، يعبر التاجر مهما كانت استجابة السيرفر
+            const forceNavigation = setTimeout(() => {
+                console.log("العبور الحتمي نشط الآن بسبب تأخر الاستجابة");
+                window.location.href = 'main.html';
+            }, 1250);
+
+            // محاولة الحفظ السحابي في الفايربيس (مع توحيد اسم الحقل لـ plan)
+            db.collection("users").doc(userEmail).set({
+                email: userEmail,
+                plan: planId, // تم تعديلها هنا لـ plan بدلاً من userPlan لتوحيد قاعدة البيانات
+                planPrice: priceLabel,
+                planLimits: planLimits,
+                planExpireDate: expireDate.toISOString(),
+                paymentStatus: paymentStatus
+            }, { merge: true })
+            .then(() => {
+                clearTimeout(forceNavigation); // إلغاء المؤقت لنجاح الاتصال السحابي السريع
+                if (planId !== 'free') {
+                    alert("تم تسجيل طلب الاشتراك! يرجى تحويل مبلغ الاشتراك عبر (زين كاش / زين المحفظة) إلى الرقم: 07700000000 وسيتفعل الأداء الكامل فور مراجعة الإدارة. سيتم إدخالك مؤقتاً بالخطة المجانية لحين الموافقة.");
+                }
+                setTimeout(() => {
+                    window.location.href = 'main.html';
+                }, 500);
+            })
+            .catch((error) => {
+                console.error("خطأ في السيرفر، تم الاعتماد على العبور الحتمي:", error);
+                // المؤقت الحتمي forceNavigation يتكفل بالتوجيه تلقائياً
+            });
+        }
+    </script>
+</body>
+</html>

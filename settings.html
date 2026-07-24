@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>دكانك - الإعدادات</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <!-- ملف الإعدادات المركزي - الملف الوحيد اللي يعدله المالك الجديد -->
+    <script src="firebase-config.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #f1f9fb;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --main-teal: #1EA896;
+            --gray-btn: #e0f2f1;
+            --btn-text: #1EA896;
+            --border-color: #EAEAEA;
+        }
+
+        body.dark-mode {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #f5f5f5;
+            --gray-btn: #2d2d2d;
+            --btn-text: #ffffff;
+            --border-color: #333333;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Cairo', sans-serif; 
+            background-color: var(--bg-color); 
+            color: var(--text-color); 
+            margin: 0; 
+            padding: 20px 15px 90px 15px; 
+            transition: 0.3s; 
+            direction: rtl; 
+            min-height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+        }
+        
+        .header { 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            margin-bottom: 20px; 
+            width: 100%; 
+            max-width: 420px; 
+            position: relative;
+        }
+        .page-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--text-color);
+        }
+
+        .config-warning { width: 100%; max-width: 420px; background-color: #FFF3CD; color: #856404; border: 1px solid #FFEBAA; border-radius: 12px; padding: 12px; font-size: 13px; text-align: center; font-weight: bold; line-height: 1.6; display: none; margin-bottom: 15px; }
+
+        .container { 
+            width: 100%; 
+            max-width: 420px; 
+            background: var(--card-bg); 
+            padding: 25px; 
+            border-radius: 25px; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.03); 
+            border: 1px solid var(--border-color);
+        }
+
+        .profile-section { text-align: center; margin-bottom: 25px; position: relative; }
+        .image-upload-wrapper { position: relative; display: inline-block; cursor: pointer; }
+        
+        .store-logo-placeholder { 
+            width: 100px; height: 100px; border: 2px dashed var(--main-teal); border-radius: 50%; 
+            margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            font-size: 11px; background: var(--bg-color); overflow: hidden; position: relative; transition: 0.3s;
+        }
+        .store-logo-placeholder:hover { opacity: 0.9; }
+        .store-logo-placeholder img { width: 100%; height: 100%; object-fit: cover; }
+        .upload-icon { font-size: 20px; color: var(--main-teal); margin-bottom: 3px; }
+        #imageInput { display: none; }
+
+        .store-name-box { 
+            background: var(--gray-btn); 
+            border-radius: 25px; 
+            padding: 12px; 
+            margin: 15px auto 8px auto; 
+            width: 90%; 
+            font-weight: bold; 
+            color: var(--btn-text); 
+            cursor: pointer; 
+            text-align: center; 
+            transition: 0.3s; 
+        }
+        .store-name-box:hover { opacity: 0.9; }
+        .edit-link { color: var(--main-teal); font-size: 13px; text-decoration: none; display: block; font-weight: 600; }
+
+        .plan-badge { 
+            background: var(--main-teal); color: white; padding: 6px 18px; 
+            border-radius: 15px; font-size: 12px; font-weight: bold; display: inline-block; margin-bottom: 15px; box-shadow: 0 2px 6px rgba(30,168,150,0.2);
+        }
+
+        .wide-btn { background: var(--gray-btn); border-radius: 20px; padding: 14px; margin: 10px 0; text-align: center; font-weight: bold; cursor: pointer; border: none; width: 100%; color: var(--btn-text); font-family: inherit; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; transition: 0.3s; }
+        .wide-btn:hover { opacity: 0.9; }
+        
+        .row-options { display: flex; gap: 12px; margin-top: 15px; width: 100%; }
+        .small-btn { background: var(--gray-btn); flex: 1; padding: 14px 10px; border-radius: 16px; text-align: center; font-size: 13px; font-weight: bold; cursor: pointer; border: none; color: var(--btn-text); font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.3s; }
+        .small-btn:hover { opacity: 0.9; }
+
+        .text-links { text-align: center; margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 15px; }
+        .text-link-item { display: flex; align-items: center; justify-content: space-between; margin: 12px 0; font-weight: bold; text-decoration: none; color: var(--text-color); cursor: pointer; font-size: 14px; padding: 8px 10px; border-radius: 10px; transition: 0.2s; }
+        .text-link-item:hover { background: var(--bg-color); }
+        .text-link-item i.icon-right { color: var(--main-teal); margin-left: 8px; }
+
+        .footer-info { margin-top: 25px; font-size: 12px; color: #999; text-align: center; width: 100%; max-width: 420px; }
+        .footer-links { display: flex; justify-content: center; gap: 15px; margin-bottom: 10px; }
+        .footer-links span { cursor: pointer; font-weight: bold; }
+        .logout-btn { background: #fce4e4; color: #ff5252; border-radius: 20px; padding: 12px 40px; border: none; font-weight: bold; cursor: pointer; display: block; margin: 15px auto 0 auto; font-family: inherit; transition: 0.3s; }
+        .logout-btn:hover { background: #f9d2d2; }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--card-bg); border-top: 1px solid var(--border-color); padding: 12px 10px; display: flex; justify-content: space-around; z-index: 100; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-color); text-decoration: none; font-size: 12px; font-weight: bold; }
+        .nav-item.active { color: #1EA896; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1 class="page-title">الإعدادات</h1>
+    </div>
+
+    <div id="configWarning" class="config-warning">
+        ⚠️ لم يتم ربط قاعدة البيانات بعد. الرجاء تعديل ملف <b>firebase-config.js</b> بمفاتيح مشروعك الخاص.
+    </div>
+
+    <div class="container">
+        <div class="profile-section">
+            <div id="planDisplay" class="plan-badge">الباقة الحالية: المجانية</div>
+            <br>
+            <label for="imageInput" class="image-upload-wrapper">
+                <div class="store-logo-placeholder" id="logoContainer">
+                    <img id="storeImg" src="" style="display:none;">
+                    <span id="placeholderText">
+                        <i class="fa-solid fa-camera upload-icon"></i><br>لوغو المتجر
+                    </span>
+                </div>
+                <input type="file" id="imageInput" accept="image/*">
+            </label>
+            <div class="store-name-box" id="storeNameDisp" onclick="editStoreName()">متجري الذكي</div>
+            <a href="javascript:void(0);" class="edit-link" onclick="editStoreName()"><i class="fa-solid fa-pen"></i> تعديل اسم المتجر</a>
+        </div>
+
+        <button class="wide-btn" onclick="alert('تطبيق دكانك يدير عملك التجاري بذكاء وسهولة 🚀')">
+            <i class="fa-solid fa-circle-info"></i> عن تطبيق دكانك
+        </button>
+
+        <div class="text-links">
+            <div class="text-link-item" onclick="changePass()">
+                <span><i class="fa-solid fa-lock icon-right"></i> تغيير كلمة المرور</span>
+                <i class="fa-solid fa-chevron-left"></i>
+            </div>
+            <div class="text-link-item" onclick="showEmail()">
+                <span><i class="fa-solid fa-envelope icon-right"></i> البريد الإلكتروني المسجل</span>
+                <i class="fa-solid fa-chevron-left"></i>
+            </div>
+            <div class="text-link-item" onclick="goToPlans()" style="color: var(--main-teal);">
+                <span><i class="fa-solid fa-crown icon-right"></i> ترقية الاشتراك</span>
+                <i class="fa-solid fa-chevron-left" style="color: var(--main-teal);"></i>
+            </div>
+        </div>
+
+        <div class="row-options">
+            <button class="small-btn" onclick="alert('التطبيق يعمل باللغة العربية افتراضياً')">
+                <i class="fa-solid fa-globe"></i> العربية
+            </button>
+            <button class="small-btn" onclick="toggleDarkMode()">
+                <i class="fa-solid fa-moon"></i> الوضع الليلي
+            </button>
+        </div>
+    </div>
+
+    <div class="footer-info">
+        <div class="footer-links">
+            <span onclick="alert('بيان سياسة الخصوصية: معلومات متجرك وحساباتك محمية بأعلى معايير الأمان.')">سياسة الخصوصية</span>
+            <span>|</span>
+            <span onclick="alert('للدعم الفني والاستفسارات يمكنك التواصل معنا عبر البريد المباشر.')">الدعم الفني</span>
+        </div>
+        <p>النسخة V 1.0.1</p>
+        <button class="logout-btn" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج</button>
+    </div>
+
+    <nav class="bottom-nav">
+        <a href="settings.html" class="nav-item active"><i class="fa-solid fa-gear"></i><span>الإعدادات</span></a>
+        <a href="notification.html" class="nav-item"><i class="fa-solid fa-bell"></i><span>الإشعارات</span></a>
+        <a href="main.html" class="nav-item"><i class="fa-solid fa-house"></i><span>الرئيسية</span></a>
+    </nav>
+
+    <script>
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        let userEmail = localStorage.getItem('userEmail') || "";
+        let userPlan = localStorage.getItem('userPlan') || 'free';
+
+        function loadCachedData() {
+            applyDarkMode();
+            renderPlan();
+            const cachedName = localStorage.getItem('storeName');
+            const cachedLogo = localStorage.getItem('storeLogo');
+            if (cachedName) document.getElementById('storeNameDisp').innerText = cachedName;
+            if (cachedLogo) showLogo(cachedLogo);
+        }
+
+        function checkUserAuth() {
+            loadCachedData();
+
+            const configReady = (typeof DOKANAK_CONFIG_READY !== 'undefined') ? DOKANAK_CONFIG_READY : false;
+
+            if (!configReady) {
+                document.getElementById('configWarning').style.display = 'block';
+                console.log("يعمل التطبيق حالياً في الوضع المحلي التجريبي للإعدادات.");
+                return;
+            }
+
+            auth.onAuthStateChanged(user => {
+                if (user && user.email) {
+                    userEmail = user.email.toLowerCase();
+                    localStorage.setItem('userEmail', userEmail);
+                    loadSettingsFromServer();
+                } else {
+                    window.location.replace("index.html");
+                }
+            });
+        }
+
+        function loadSettingsFromServer() {
+            if(!userEmail) return;
+            db.collection("users").doc(userEmail).get()
+            .then(doc => {
+                if (doc.exists) {
+                    const data = doc.data();
+                    if (data.storeName) {
+                        document.getElementById('storeNameDisp').innerText = data.storeName;
+                        localStorage.setItem('storeName', data.storeName);
+                    }
+                    if (data.storeLogo) {
+                        showLogo(data.storeLogo);
+                        localStorage.setItem('storeLogo', data.storeLogo);
+                    }
+                    if (data.plan) {
+                        userPlan = data.plan;
+                        localStorage.setItem('userPlan', data.plan);
+                        renderPlan();
+                    }
+                }
+            })
+            .catch(error => console.error("خطأ في جلب الإعدادات من السيرفر: ", error));
+        }
+
+        function applyDarkMode() {
+            const isDark = localStorage.getItem('darkMode') === 'enabled';
+            if (isDark) document.body.classList.add('dark-mode');
+            else document.body.classList.remove('dark-mode');
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.body.classList.toggle('dark-mode');
+            localStorage.setItem('darkMode', isDark ? 'enabled' : 'disabled');
+        }
+
+        const imageInput = document.getElementById('imageInput');
+        const storeImg = document.getElementById('storeImg');
+        const placeholderText = document.getElementById('placeholderText');
+
+        imageInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.src = e.target.result;
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 250; 
+                        let width = img.width, height = img.height;
+
+                        if (width > MAX_WIDTH) {
+                            height *= MAX_WIDTH / width;
+                            width = MAX_WIDTH;
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+                        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+
+                        const base64Image = canvas.toDataURL('image/jpeg', 0.7); 
+                        showLogo(base64Image);
+                        localStorage.setItem('storeLogo', base64Image);
+
+                        const configReady = (typeof DOKANAK_CONFIG_READY !== 'undefined') ? DOKANAK_CONFIG_READY : false;
+                        if(configReady && userEmail) {
+                            db.collection("users").doc(userEmail).set({
+                                storeLogo: base64Image
+                            }, { merge: true })
+                            .then(() => console.log("تم حفظ اللوغو سحابياً"))
+                            .catch(err => alert("فشل حفظ الصورة سحابياً: " + err.message));
+                        }
+                    }
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function showLogo(src) {
+            if(src) {
+                storeImg.src = src;
+                storeImg.style.display = 'block';
+                placeholderText.style.display = 'none';
+            }
+        }
+
+        function editStoreName() {
+            const currentName = document.getElementById('storeNameDisp').innerText;
+            const newName = prompt("أدخلي اسم متجرك الجديد:", currentName === "متجري الذكي" ? "" : currentName);
+            if(newName && newName.trim() !== "") {
+                const cleanedName = newName.trim();
+                document.getElementById('storeNameDisp').innerText = cleanedName;
+                localStorage.setItem('storeName', cleanedName);
+
+                const configReady = (typeof DOKANAK_CONFIG_READY !== 'undefined') ? DOKANAK_CONFIG_READY : false;
+                if(configReady && userEmail) {
+                    db.collection("users").doc(userEmail).set({
+                        storeName: cleanedName
+                    }, { merge: true })
+                    .then(() => console.log("تم حفظ الاسم سحابياً"))
+                    .catch(err => alert("فشل حفظ الاسم بالسيرفر: " + err.message));
+                }
+            }
+        }
+
+        function renderPlan() {
+            const badge = document.getElementById('planDisplay');
+            let planText = 'المجانية';
+            if (userPlan === 'basic' || userPlan === 'pro_15') {
+                planText = 'الأساسية';
+            } else if (userPlan === 'premium' || userPlan === 'pro_30') {
+                planText = 'الاحترافية 👑';
+            }
+            badge.innerHTML = `<i class="fa-solid fa-crown"></i> الباقة الحالية: ${planText}`;
+        }
+
+        function changePass() {
+            const configReady = (typeof DOKANAK_CONFIG_READY !== 'undefined') ? DOKANAK_CONFIG_READY : false;
+            if(!configReady) {
+                alert("تعمل الصفحة حالياً بالوضع المحلي التجريبي. يرجى ربط مفاتيح Firebase لتفعيل إعادة تعيين كلمة المرور.");
+                return;
+            }
+            if(confirm("هل تودين استقبال رابط إلكتروني لإعادة تعيين كلمة المرور بأمان؟")) {
+                auth.sendPasswordResetEmail(userEmail)
+                .then(() => alert("تم إرسال الرابط بنجاح! تفكدي بريدك الإلكتروني."))
+                .catch(error => alert("حدث خطأ أثناء طلب تغيير المرور: " + error.message));
+            }
+        }
+
+        function showEmail() { 
+            alert(`البريد الإلكتروني المسجل حالياً هو:\n${userEmail || "وضع تجريبي محلي"}`); 
+        }
+
+        function goToPlans() {
+            window.location.replace("plans.html");
+        }
+
+        function logout() {
+            if(confirm('هل تريدين تسجيل الخروج من حسابك؟')) {
+                const configReady = (typeof DOKANAK_CONFIG_READY !== 'undefined') ? DOKANAK_CONFIG_READY : false;
+                if(configReady && auth.currentUser) {
+                    auth.signOut().then(() => {
+                        localStorage.clear(); 
+                        window.location.replace("index.html"); 
+                    });
+                } else {
+                    localStorage.clear();
+                    window.location.replace("index.html");
+                }
+            }
+        }
+
+        window.onload = checkUserAuth;
+    </script>
+</body>
+</html>
